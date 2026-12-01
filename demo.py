@@ -21,9 +21,9 @@ from analysis_window import distance_controls, set_window, window_observation
 import importlib
 for module_name in ("site_navigation", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-11-27-linked-laps-2":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-01-qatar-demo":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-11-27-linked-laps-2"
+        ui_module._fp_ui_release = "2026-12-01-qatar-demo"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 

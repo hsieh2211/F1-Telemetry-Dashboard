@@ -7,6 +7,7 @@ from race_pace import laps_path, read_laps, pace_rows, stint_summary
 from race_guide import start_label
 from season_profiles import load_profiles
 from race_lap_workbench import render_lap_workbench
+from pit_comparison import render_pit_comparison
 
 TYRES = {"SOFT": ("軟胎", "#ff605b"), "MEDIUM": ("中性胎", "#ffd447"),
          "HARD": ("硬胎", "#e5e7eb"), "INTERMEDIATE": ("半雨胎", "#55c985"), "WET": ("全雨胎", "#5da5ff")}
@@ -55,6 +56,7 @@ def render_race_pace(root, identity, title, selected_drivers=None):
     if not chosen:
         st.info("請至少選擇一位車手。")
         return
+    render_pit_comparison(frame, chosen, TYRES, identity)
     selected = frame[frame["driver"].isin(chosen)]
     lower, upper = int(selected["lap"].min()), int(selected["lap"].max())
     if upper > lower:

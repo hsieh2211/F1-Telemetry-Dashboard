@@ -80,6 +80,8 @@ def render_home(root):
         guides = {}
     featured = next((i for i, e in enumerate(events) if e["event"] == "United States Grand Prix"), 0)
     upcoming = render_next_race(events, guides)
+    from qatar_demo import render_qatar_demo
+    render_qatar_demo(root)
     next_entry, beginner_entry, case_entry = st.columns(3)
     if upcoming:
         next_entry.button("下一站賽程", key="home_next", use_container_width=True,
