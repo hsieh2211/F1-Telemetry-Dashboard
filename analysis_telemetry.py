@@ -33,7 +33,7 @@ def telemetry_chart(reference, comparison, delta, a_code, b_code, view="重點�
     scale = alt.Scale(domain=list(window), nice=False, zero=False) if window else alt.Scale(zero=False)
     colours = alt.Scale(domain=[a_code, b_code], range=list(PALETTE[:2]))
     probe = alt.selection_point(name="lap_probe", fields=["distance"], nearest=True,
-                                on="pointermove, click", clear="dblclick", empty=False)
+                                on="pointermove, click", clear="view:pointerleave, dblclick", empty=False)
     x = alt.X("distance:Q", title="A 車手圈內距離（公尺）", axis=alt.Axis(tickCount=5, format=",.0f"), scale=scale)
     tips = [alt.Tooltip("distance:Q", title="A 圈內距離（公尺）", format=".0f"),
             alt.Tooltip("a_Speed:Q", title=f"{a_code} 速度", format=".1f"),
@@ -73,4 +73,4 @@ def telemetry_chart(reference, comparison, delta, a_code, b_code, view="重點�
     chart = alt.vconcat(*charts, spacing=16).resolve_scale(x="shared", color="shared")
     themed = _theme(chart)
     themed = themed.configure_axis(labelFontSize=16 if large else 14, titleFontSize=16 if large else 14, labelColor="#c4d1e2", titleColor="#d5e0ef", gridColor="#29374a", domainColor="#40506a", titleFontWeight="normal", labelPadding=7, titlePadding=12)
-    return themed.properties(description="兩個個人最快圈的近似對齊比較；在速度圖點選位置，可查看各訊號。")
+    return themed.properties(description="兩個個人最快圈的近似對齊比較，圖下方可依距離查詢各訊號。")

@@ -44,6 +44,21 @@
 .fp-observation small {font-size:.9rem;color:#c1cede;line-height:1.7;}
 /* Vega concatenations add axis bounds outside their inner plotting width. */
 .st-key-telemetry_plot {padding-right:100px;box-sizing:border-box;}
+.fp-telemetry-touch-tip {display:none;}
+.fp-telemetry-mouse-tip,.fp-telemetry-touch-tip {color:#c2cede;font-size:.95rem;margin:0;}
+@media (hover:none), (pointer:coarse) {
+ .fp-telemetry-mouse-tip {display:none;}
+ .fp-telemetry-touch-tip {display:block;}
+ /* Vega's shared tooltip lives outside the chart and can outlast a touch. */
+ body:has(.fp-analysis-brand) #vg-tooltip-element {display:none!important;}
+ [data-testid="stMainBlockContainer"] [data-testid="stVegaLiteChart"] :is(svg,canvas) {
+   touch-action:pan-y pinch-zoom;
+   -webkit-user-select:none;
+   user-select:none;
+ }
+ .st-key-telemetry_plot [data-testid="stVegaLiteChart"] :is(svg,canvas),
+ .st-key-telemetry_plot [data-testid="stVegaLiteChart"] svg * {pointer-events:none!important;}
+}
 .st-key-pace_summary {background:#141f2e;border-radius:12px;}
 @media (max-width:700px) {
  [data-testid="stMainBlockContainer"] {padding:3.75rem 1rem 2rem;}
