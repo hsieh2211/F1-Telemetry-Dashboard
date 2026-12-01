@@ -39,7 +39,12 @@ class RaceGuideTests(unittest.TestCase):
         self.assertIn("Madring", guides["Spanish Grand Prix"]["venue"])
 
     def test_missing_export_still_shows_upcoming_guide(self):
-        with patch("fastf1.get_session", side_effect=AssertionError("offline only")):
+        is_file = Path.is_file
+        def without_qatar_files(path):
+            return not path.name.startswith("2026_qatar_grand_prix_") and is_file(path)
+        with patch.object(Path, "is_file", autospec=True, side_effect=without_qatar_files), patch(
+            "fastf1.get_session", side_effect=AssertionError("offline only")
+        ):
             app = AppTest.from_file(str(ROOT / "demo.py"), default_timeout=30).run()
             app.selectbox(key="home_event").set_value(21).run()
             self.assertFalse(app.exception)

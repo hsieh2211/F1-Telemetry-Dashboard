@@ -78,7 +78,6 @@ class HomepageTests(unittest.TestCase):
             self.assertEqual(app.session_state["site_view"], "賽程與賽道")
             self.assertEqual(app.selectbox(key="home_event").value, 21)
             self.assertEqual(app.selectbox(key="home_session").value, "R")
-            self.assertTrue(any("尚無離線最快圈" in x.value for x in app.info))
             app.radio(key="site_view").set_value("觀賽首頁").run()
             app.button(key="home_beginner").click().run()
             self.assertEqual(app.session_state["site_view"], "車迷入門")

@@ -8,6 +8,11 @@ from race_data import read_catalogue
 from site_navigation import decode_link,BASE_URL
 
 ROOT=Path(__file__).resolve().parent
+IS_FILE=Path.is_file
+
+
+def without_qatar_files(path):
+    return not path.name.startswith("2026_qatar_grand_prix_") and IS_FILE(path)
 
 
 class SiteNavigationTests(unittest.TestCase):
@@ -77,11 +82,12 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertNotEqual(app.selectbox(key='analysis_a').value,'ZZZ')
 
     def test_calendar_without_data_keeps_learning_path(self):
-        app=self.app(dict(site_view='賽程與賽道',event='qatar_grand_prix')).run()
-        self.assertFalse(app.exception)
-        self.assertTrue(app.button(key='calendar_analysis').disabled)
-        self.assertTrue(any('尚無離線' in i.value for i in app.info))
-        app.radio(key='site_view').set_value('車迷入門').run()
+        with patch.object(Path, "is_file", autospec=True, side_effect=without_qatar_files):
+            app=self.app(dict(site_view='賽程與賽道',event='qatar_grand_prix')).run()
+            self.assertFalse(app.exception)
+            self.assertTrue(app.button(key='calendar_analysis').disabled)
+            self.assertTrue(any('尚無離線' in i.value for i in app.info))
+            app.radio(key='site_view').set_value('車迷入門').run()
         self.assertFalse(app.exception)
 
     def test_reading_detour_preserves_analysis_context(self):
@@ -97,13 +103,14 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertEqual(app.selectbox(key='analysis_b').value,'VER')
 
     def test_calendar_distinguishes_fastest_and_lap_coverage(self):
-        app=self.app(dict(site_view='賽程與賽道',event='las_vegas_grand_prix',session='R')).run()
-        self.assertFalse(app.exception)
-        self.assertTrue(any('拉斯維加斯站 · 已存 2/2 場' in option for option in app.selectbox(key='home_event').options))
-        self.assertTrue(any('整場逐圈：已收錄' in x.value for x in app.markdown))
-        app.selectbox(key='home_session').set_value('Q').run()
-        self.assertTrue(any('不適用於排位賽' in x.value for x in app.markdown))
-        app.selectbox(key='home_event').set_value(21).run()
+        with patch.object(Path, "is_file", autospec=True, side_effect=without_qatar_files):
+            app=self.app(dict(site_view='賽程與賽道',event='las_vegas_grand_prix',session='R')).run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any('拉斯維加斯站 · 已存 2/2 場' in option for option in app.selectbox(key='home_event').options))
+            self.assertTrue(any('整場逐圈：已收錄' in x.value for x in app.markdown))
+            app.selectbox(key='home_session').set_value('Q').run()
+            self.assertTrue(any('不適用於排位賽' in x.value for x in app.markdown))
+            app.selectbox(key='home_event').set_value(21).run()
         self.assertTrue(app.button(key='calendar_analysis').disabled)
         self.assertTrue(any('最快圈比對：尚未收錄' in x.value for x in app.markdown))
 
