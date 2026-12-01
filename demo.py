@@ -254,7 +254,8 @@ if ready:
                     st.caption(f"時間差正值：{driver1} 用時較少；負值：{driver2} 用時較少。")
                     with st.container(key="telemetry_plot"):
                         st.altair_chart(telemetry_chart(ref_tel, comp_tel, delta_time, driver1, driver2, view, window=window, large=large), width="stretch", theme=None)
-                    with st.expander("依距離查看遙測數值"):
+                    with st.container(border=True, key="telemetry_distance_lookup"):
+                        st.markdown("**依距離查看遙測數值**")
                         distance = st.number_input("A 車手圈內距離（公尺）", min_value=window[0],
                                                    max_value=window[1], step=1, key="telemetry_probe_distance")
                         sample = samples.loc[samples.distance.between(*window)]
