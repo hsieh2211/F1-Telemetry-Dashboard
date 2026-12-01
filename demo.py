@@ -14,18 +14,18 @@ from season_content import comparison_flags
 from season_profiles import load_profiles, known
 from race_guide import start_label
 from analysis_theme import PALETTE, style_chart
-from analysis_telemetry import telemetry_chart, aligned_samples
 from analysis_window import distance_controls, set_window, window_observation
 # Long-lived Streamlit workers can retain imported UI modules after a deploy.
 # Refresh this release's UI modules once, before constructing any widgets.
 import importlib
-for module_name in ("site_navigation", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui"):
+for module_name in ("site_navigation", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-01-qatar-demo":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-01-touch-charts":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-01-qatar-demo"
+        ui_module._fp_ui_release = "2026-12-01-touch-charts"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
+from analysis_telemetry import telemetry_chart, aligned_samples
 
 # Keep the UI session list self-contained so Streamlit hot reloads a newly
 # deployed session type even when an older imported race_data module is still
@@ -249,9 +249,23 @@ if ready:
                     st.info("請拉開距離範圍的兩端，選擇有長度的區段。")
                 else:
                     st.html('<div class="fp-observation"><strong>區段觀察 · 對齊估計</strong><p>' + escape(observation["text"]) + '</p><small>顏色與正負值只表示兩圈的相對用時；無法單憑這張圖判定差距原因。</small></div>')
-                    st.caption(f"速度圖點選或移動游標查值，雙擊清除。時間差正值：{driver1} 用時較少；負值：{driver2} 用時較少。")
+                    st.html('<p class="fp-telemetry-mouse-tip">移動滑鼠到速度圖可查值。</p>'
+                            '<p class="fp-telemetry-touch-tip">可直接在圖上滑動頁面，距離數值可在圖下方查詢。</p>')
+                    st.caption(f"時間差正值：{driver1} 用時較少；負值：{driver2} 用時較少。")
                     with st.container(key="telemetry_plot"):
                         st.altair_chart(telemetry_chart(ref_tel, comp_tel, delta_time, driver1, driver2, view, window=window, large=large), width="stretch", theme=None)
+                    with st.expander("依距離查看遙測數值"):
+                        distance = st.number_input("A 車手圈內距離（公尺）", min_value=window[0],
+                                                   max_value=window[1], step=1, key="telemetry_probe_distance")
+                        sample = samples.loc[samples.distance.between(*window)]
+                        if sample.empty:
+                            st.caption("這個區段沒有原始取樣點，可拉大區段再查詢。")
+                        else:
+                            point = sample.loc[(sample.distance - distance).abs().idxmin()]
+                            st.markdown(f"**取樣位置 {point.distance:,.1f} 公尺 · 時間差 {point.delta:+.3f} 秒**")
+                            st.write(f"{driver1}　速度 {point.a_Speed:.1f} km/h · 油門 {point.a_Throttle:.0f}% · 煞車 {point.a_Brake:.0f}")
+                            st.write(f"{driver2}　速度 {point.b_Speed:.1f} km/h · 油門 {point.b_Throttle:.0f}% · 煞車 {point.b_Brake:.0f}")
+                            st.caption(f"顯示區段內最接近的取樣。{driver2} 的速度與油門為對齊估計，煞車取前筆樣本（0／1）。")
             with st.expander("對齊方法與判讀限制"):
                 st.write("兩圈依各自相對行駛進度對齊，以 A 車手圈內距離顯示。時間差與 B 車手連續訊號採插值估計；B 煞車取對齊位置之前的樣本，保持 0／1。這不是相同實體座標的精確同步，也不是官方分段或比賽即時差距。")
                 st.write("最快圈不能代表整場節奏；未控制油量、交通與賽道條件。油門及煞車訊號不能直接判定電池回充、動力分配或策略優劣。")
