@@ -55,6 +55,11 @@
 
 }
 .st-key-pace_summary {background:#141f2e;border-radius:12px;}
+.fp-sector-table {width:100%;max-width:36rem;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;}
+.fp-sector-table caption {caption-side:top;text-align:left;color:#edf3fb;font-weight:700;margin:.25rem 0 .5rem;}
+.fp-sector-table :is(th,td) {padding:.45rem clamp(.2rem,1.5vw,.75rem);border-bottom:1px solid #34465e;}
+.fp-sector-table thead th {color:#b9c9dc;}
+.fp-sector-table td strong {color:#9bdef0;}
 @media (max-width:700px) {
  [data-testid="stMainBlockContainer"] {padding:3.75rem 1rem 2rem;}
  [data-testid="stTabs"] [role="tablist"] {gap:1rem;}
