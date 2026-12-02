@@ -56,7 +56,7 @@ def telemetry_chart(reference, comparison, delta, a_code, b_code, view="重點�
     targets = visible.assign(left=midpoints.shift().fillna(lower), right=midpoints.fillna(upper))
     hits = (alt.Chart(targets).mark_rect(opacity=0, clip=True, aria=False, tooltip=None)
             .encode(x=alt.X("left:Q", title="A 車手圈內距離（公尺）", axis=alt.Axis(tickCount=5, format=",.0f"), scale=scale), x2="right:Q")
-            .add_params(probe))
+            .properties(name="telemetry_samples").add_params(probe))
     speed = speed + hits
 
     # The readout shares Vega's selection and occupies a fixed space above the plot.
@@ -72,7 +72,7 @@ def telemetry_chart(reference, comparison, delta, a_code, b_code, view="重點�
         )
         for field, y, color in [("summary", 9, "#edf3fb"), ("a_line", 29, PALETTE[0]), ("b_line", 49, PALETTE[1])]
     ]
-    placeholder = (alt.Chart(pd.DataFrame({"hint": ["點一下速度圖，查看該位置的數值"]}))
+    placeholder = (alt.Chart(pd.DataFrame({"hint": ["點選速度圖，或左右滑動查值"]}))
                    .transform_filter('!length(data(\"lap_probe_store\"))')
                    .mark_text(align="left", color="#c4d1e2", fontSize=13)
                    .encode(x=alt.value(0), y=alt.value(9), text="hint:N"))
@@ -91,4 +91,4 @@ def telemetry_chart(reference, comparison, delta, a_code, b_code, view="重點�
     chart = alt.vconcat(readout_panel, *charts, spacing=16).resolve_scale(x="shared", color="shared")
     themed = _theme(chart)
     themed = themed.configure_axis(labelFontSize=16 if large else 14, titleFontSize=16 if large else 14, labelColor="#c4d1e2", titleColor="#d5e0ef", gridColor="#29374a", domainColor="#40506a", titleFontWeight="normal", labelPadding=7, titlePadding=12)
-    return themed.properties(description="兩個個人最快圈的比較，B 車手數值依訊號類型採對齊估計或前筆取樣。點選速度圖會在圖上方顯示該位置的數值。")
+    return themed.properties(description="兩個個人最快圈的比較，B 車手數值依訊號類型採對齊估計或前筆取樣。點選速度圖或左右滑動，可在圖上方查值。")

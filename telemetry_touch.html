@@ -1,0 +1,81 @@
+<script>
+(() => {
+  const key = Symbol.for("fastlap.telemetryTouch");
+  if (document[key]) return;
+  document[key] = true;
+
+  const sampleSelector = '.st-key-telemetry_plot .mark-rect[class*="telemetry_samples_"]';
+  const threshold = 8;
+  let gesture, frame, suppressClick;
+  const options = { capture: true, passive: true };
+
+  function updateSample() {
+    cancelAnimationFrame(frame);
+    frame = undefined;
+    if (!gesture.group.isConnected) return;
+    const bounds = gesture.group.getBoundingClientRect();
+    const x = Math.max(bounds.left + 0.5, Math.min(gesture.x, bounds.right - 0.5));
+    const target = document.elementFromPoint(x, gesture.y);
+    if (target?.closest(sampleSelector) !== gesture.group) return;
+
+    // Touch captures its initial SVG target. Send the current hit to the
+    // chart's existing mouse probe after a horizontal gesture is confirmed.
+    target.dispatchEvent(new PointerEvent("pointermove", {
+      bubbles: true, pointerType: "mouse", clientX: x, clientY: gesture.y,
+    }));
+  }
+
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch") return;
+    if (!event.isPrimary) {
+      cancelAnimationFrame(frame);
+      frame = gesture = undefined;
+      return;
+    }
+    suppressClick = undefined;
+    const group = event.target.closest(sampleSelector);
+    if (!group) return;
+    gesture = { id: event.pointerId, group, startX: event.clientX, y: event.clientY };
+  }, options);
+
+  document.addEventListener("pointermove", event => {
+    if (!gesture || event.pointerId !== gesture.id || event.pointerType !== "touch") return;
+    if (!gesture.horizontal) {
+      const dx = Math.abs(event.clientX - gesture.startX);
+      const dy = Math.abs(event.clientY - gesture.y);
+      if (dy >= threshold && dy >= dx) {
+        gesture = undefined;
+        return;
+      }
+      if (dx < threshold || dx <= dy) return;
+      gesture.horizontal = true;
+    }
+    gesture.x = event.clientX;
+    if (frame === undefined) frame = requestAnimationFrame(updateSample);
+  }, options);
+
+  document.addEventListener("pointerup", event => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    if (gesture.horizontal) {
+      gesture.x = event.clientX;
+      updateSample();
+      suppressClick = gesture.group;
+    }
+    gesture = undefined;
+  }, options);
+
+  document.addEventListener("pointercancel", event => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    cancelAnimationFrame(frame);
+    frame = gesture = undefined;
+  }, options);
+
+  document.addEventListener("click", event => {
+    if (event.pointerType === "touch" && suppressClick &&
+        event.target.closest(sampleSelector) === suppressClick) {
+      suppressClick = undefined;
+      event.stopImmediatePropagation();
+    }
+  }, options);
+})();
+</script>
