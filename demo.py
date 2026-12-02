@@ -20,9 +20,9 @@ from analysis_window import distance_controls, set_window, window_observation
 import importlib
 for module_name in ("site_navigation", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-02-tap-charts":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-02-slide-charts":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-02-tap-charts"
+        ui_module._fp_ui_release = "2026-12-02-slide-charts"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 from analysis_telemetry import telemetry_chart, aligned_samples
@@ -54,6 +54,7 @@ if page in ("calendar", "learn"):
         st.error(f"2026 內容暫時無法讀取：{error}")
     st.stop()
 st.html("<style>" + (Path(__file__).resolve().parent / "analysis.css").read_text(encoding="utf-8") + "</style>")
+st.html(site_root / "telemetry_touch.html", unsafe_allow_javascript=True)
 nav = st.container(key="analysis_nav")
 brand, back = nav.columns([5, 1.4])
 back.button("回到首頁", on_click=go_to, args=("觀賽首頁",))
