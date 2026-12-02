@@ -22,9 +22,9 @@ class AnalysisWindowTests(unittest.TestCase):
         self.assertIsNone(window_observation(frame,30,30,'AAA','BBB'))
         self.assertIsNone(window_observation(frame,200,300,'AAA','BBB'))
         spec=telemetry_chart(a,b,delta,'AAA','BBB',window=(25,50)).to_dict()
-        self.assertEqual(spec['vconcat'][0]['layer'][0]['encoding']['x']['scale']['domain'],[25,50])
-        source=next(iter(spec['datasets'].values()))
-        self.assertTrue(any(r.get('delta')==.3 for r in source))
+        self.assertEqual(spec['vconcat'][1]['layer'][0]['encoding']['x']['scale']['domain'],[25,50])
+        source=spec['datasets'].values()
+        self.assertTrue(any(row.get('delta') == .3 for records in source for row in records))
         self.assertEqual(spec['config']['axis']['labelColor'],'#c4d1e2')
         with self.assertRaises(ValueError):
             telemetry_chart(a,b,delta,'AAA','BBB',window=(25,25))

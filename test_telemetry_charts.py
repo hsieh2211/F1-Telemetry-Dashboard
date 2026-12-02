@@ -24,12 +24,14 @@ class TelemetryChartTests(unittest.TestCase):
     def test_full_view_has_one_shared_click_probe_and_four_signals(self):
         a,b=self.sample()
         spec=telemetry_chart(a,b,np.zeros(4),'AAA','BBB','完整訊號').to_dict()
-        self.assertEqual(len(spec['vconcat']),4)
+        self.assertEqual(len(spec['vconcat']),5)
         self.assertEqual(len(spec['params']),1)
+        self.assertEqual(len(spec['vconcat'][0]['layer']), 4)
+        self.assertNotIn('tooltip', spec['vconcat'][1]['layer'][-1]['encoding'])
         self.assertIn('click',spec['params'][0]['select']['on'])
         self.assertEqual(spec['resolve']['scale']['x'],'shared')
         self.assertIn('對齊估計',str(spec))
-        self.assertEqual(len(telemetry_chart(a,b,np.zeros(4),'AAA','BBB').to_dict()['vconcat']),2)
+        self.assertEqual(len(telemetry_chart(a,b,np.zeros(4),'AAA','BBB').to_dict()['vconcat']),3)
 
 if __name__=='__main__':
     unittest.main()
