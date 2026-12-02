@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
-from race_lap_workbench import bounded_lap,selected_rows,linked_chart,accept_chart_lap
+from race_lap_workbench import bounded_lap,selected_rows,linked_chart,accept_chart_lap,sector_times
 from race_pace import export_laps,validate_laps,pace_rows
 from race_pace_ui import TYRES
 from test_race_pace import fixture,IDENTITY
@@ -21,6 +21,30 @@ class LapWorkbenchTests(unittest.TestCase):
         self.assertIsNone(rows[0][1])
         self.assertEqual(rows[1][1]['pit_in_seconds'],390)
         self.assertIn('進出站圈',rows[1][1]['excluded_reason'])
+
+    def test_sector_timing_compares_recorded_milliseconds_and_preserves_gaps(self):
+        a = dict(sector1_seconds=27.953, sector2_seconds=32.413, sector3_seconds=20.846)
+        b = dict(sector1_seconds=28.030, sector2_seconds=float('nan'), sector3_seconds=20.846)
+        self.assertEqual(sector_times([('A', a), ('B', b)]), [
+            ('S1', 27953, 28030, 77), ('S2', 32413, None, None), ('S3', 20846, 20846, 0)
+        ])
+        self.assertEqual(sector_times([('A', None), ('B', b)])[0], ('S1', None, 28030, None))
+
+    def test_mexico_sector_table_updates_with_selected_lap(self):
+        app = AppTest.from_file(str(ROOT/'demo.py'),default_timeout=30)
+        app.query_params.update(site_view='數據分析',event='mexico_city_grand_prix',
+                                a='VER',b='HAM',analysis_tab='整場節奏與輪胎')
+        app.run()
+        focus = 'pace_focus_2026_Mexico City Grand Prix_R'
+        app.selectbox(key=focus).set_value(14).run()
+        first = next(el.proto.body for el in app.get('html') if 'fp-sector-table' in el.proto.body and '<table' in el.proto.body)
+        self.assertIn('HAM 快 0.077', first)
+        self.assertIn('<strong>VER 快 0.078</strong>', first)
+        self.assertIn('HAM 快 0.017', first)
+        app.selectbox(key=focus).set_value(71).run()
+        last = next(el.proto.body for el in app.get('html') if 'fp-sector-table' in el.proto.body and '<table' in el.proto.body)
+        self.assertIn('<strong>VER 快 0.205</strong>', last)
+        self.assertFalse(app.exception)
 
     def test_linked_chart_preserves_exclusions_and_single_focus(self):
         specs=[c.to_dict() for c in linked_chart(self.frame(),['AAA','BBB'],{'AAA':'red','BBB':'blue'},TYRES,1,8,4)]

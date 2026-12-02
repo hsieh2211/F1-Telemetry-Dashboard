@@ -38,6 +38,7 @@ def render_race_pace(root, identity, title, selected_drivers=None):
                                 max_selections=4, format_func=label,
                                 key=f"pace_drivers_{year}_{event}_{session}")
         colour_order = chosen
+        sector_pair = chosen[:2]
     else:
         base = list(dict.fromkeys(selected_drivers))
         missing_selected = [c for c in base if c not in available]
@@ -51,6 +52,7 @@ def render_race_pace(root, identity, title, selected_drivers=None):
             extra = st.multiselect("額外比較車手", options, max_selections=2, format_func=label, key=key)
         chosen = [c for c in base if c in available] + extra
         colour_order = base + extra
+        sector_pair = base[:2]
     colours = {code: PALETTE[i % len(PALETTE)] for i, code in enumerate(colour_order)}
     st.caption("比較｜" + " ／ ".join(chosen) + f"　·　已收錄 {len(frame)} 筆逐圈紀錄")
     if not chosen:
@@ -73,7 +75,7 @@ def render_race_pace(root, identity, title, selected_drivers=None):
                 column.metric(f"{driver} 有效圈中位數", "資料不足" if group.empty else f"{group['lap_seconds'].median():.3f} 秒")
                 total = int((annotated["driver"] == driver).sum())
                 column.caption(f"採用 {len(group)} / {total} 圈")
-    render_lap_workbench(annotated, chosen, colours, TYRES, lower, upper, identity)
+    render_lap_workbench(annotated, chosen, colours, TYRES, lower, upper, identity, sector_pair)
     st.caption("下方 × 為未納入節奏的圈，點選或懸停可查原因。中位數未校正油量、交通、天候與輪胎條件。")
     if clean.empty:
         st.info("所選範圍沒有符合條件的圈；請查看排除原因或改選圈次。")

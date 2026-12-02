@@ -1,4 +1,6 @@
 """Linked lap inspection, preserving source gaps and pace quality decisions."""
+from html import escape
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -47,11 +49,51 @@ def accept_chart_lap(chart_key, focus_key, lower, upper):
         st.session_state[focus_key]=bounded_lap(points[-1].get('lap'),lower,upper)
 
 
-def show_lap_details(annotated, chosen, focus, tyres):
+def sector_times(rows):
+    """Return the displayed milliseconds and gap (B minus A) for each sector."""
+    sectors = []
+    for number in (1, 2, 3):
+        field = f"sector{number}_seconds"
+        values = [None if row is None else row.get(field) for _, row in rows]
+        a, b = (None if pd.isna(value) else round(value * 1000) for value in values)
+        sectors.append((f"S{number}", a, b, None if a is None or b is None else b - a))
+    return sectors
+
+
+def show_sector_comparison(rows):
+    a_code, b_code = (escape(code) for code, _ in rows)
+    sectors = sector_times(rows)
+    largest_gap = max((abs(gap) for _, _, _, gap in sectors if gap is not None), default=0)
+    body = []
+    for label, a, b, gap in sectors:
+        a_time, b_time = ("—" if value is None else f"{value / 1000:.3f}" for value in (a, b))
+        if gap is None:
+            result = "資料缺漏"
+        elif gap == 0:
+            result = "同速"
+        else:
+            faster = a_code if gap > 0 else b_code
+            result = f"{faster} 快 {abs(gap) / 1000:.3f}"
+            if abs(gap) == largest_gap:
+                result = f"<strong>{result}</strong>"
+        body.append(f'<tr><th scope="row">{label}</th><td>{a_time}</td><td>{b_time}</td><td>{result}</td></tr>')
+    st.html(
+        '<table class="fp-sector-table"><caption>分段計時（秒）</caption>'
+        f'<thead><tr><th scope="col">分段</th><th scope="col">{a_code}</th>'
+        f'<th scope="col">{b_code}</th><th scope="col">差距</th></tr></thead>'
+        f'<tbody>{"".join(body)}</tbody></table>'
+    )
+    st.caption('使用 FastF1 的分段紀錄。— 表示未提供；粗體標示有資料的分段中差距最大者。分段值可能包含進出站或中立化期間的圈次。')
+
+
+def show_lap_details(annotated, chosen, focus, tyres, sector_pair):
     with st.container(border=True,key='pace_lap_details'):
         st.markdown(f'### 第 {focus} 圈 · 同步查看')
         st.caption('對齊同一比賽圈次；不代表各車在同一時刻或同一賽道位置。')
         rows=selected_rows(annotated,chosen,focus)
+        if len(sector_pair) == 2:
+            details = dict(rows)
+            show_sector_comparison([(code, details.get(code)) for code in sector_pair])
         for start in range(0,len(rows),2):
             for column,(driver,row) in zip(st.columns(min(2,len(rows)-start)),rows[start:start+2]):
                 with column:
@@ -79,7 +121,7 @@ def show_lap_details(annotated, chosen, focus, tyres):
 
 
 @st.fragment
-def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identity):
+def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identity, sector_pair):
     suffix='_'.join(map(str,identity))
     focus_key='pace_focus_'+suffix
     st.session_state[focus_key]=bounded_lap(st.session_state.get(focus_key,lower),lower,upper)
@@ -90,4 +132,4 @@ def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identi
         key=chart_key+'_'+str(index)
         st.altair_chart(chart,width='stretch',theme=None,key=key,selection_mode='lap_pick',
                         on_select=lambda key=key:accept_chart_lap(key,focus_key,lower,upper))
-    show_lap_details(annotated,chosen,focus,tyres)
+    show_lap_details(annotated,chosen,focus,tyres,sector_pair)
