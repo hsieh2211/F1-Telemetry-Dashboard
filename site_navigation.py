@@ -1,5 +1,6 @@
 """Shared navigation and validated, refreshable links for the 2026 site."""
 import re
+from html import escape
 from urllib.parse import urlencode
 import streamlit as st
 from race_data import read_catalogue
@@ -172,6 +173,53 @@ def share_current(root):
     try:
         url=sync_link(root)
     except (OSError,ValueError,TypeError,KeyError):
+        return
+    if st.session_state.get('page') == 'analysis':
+        st.html(
+            f'''<div class="fp-copy-comparison">
+  <style>
+    .fp-copy-comparison button {{
+      color: var(--st-text-color, #e5edf8);
+      background: transparent;
+      border: 1px solid #52637a;
+      border-radius: .5rem;
+      padding: .45rem .75rem;
+      min-height: 44px;
+      cursor: pointer;
+    }}
+    .fp-copy-comparison button:hover {{ border-color: #ff786c; }}
+    .fp-copy-comparison input {{ display: block; width: 100%; margin-top: .4rem; }}
+    .fp-copy-comparison input[hidden] {{ display: none; }}
+    .fp-copy-comparison [role="status"] {{ margin-inline-start: .5rem; }}
+  </style>
+  <button type="button">複製這組比較連結</button>
+  <span role="status"></span>
+  <input type="url" aria-label="比較連結" value="{escape(url)}" readonly hidden>
+</div>
+<script>
+  if (!document.documentElement.dataset.fpCopyComparison) {{
+    document.documentElement.dataset.fpCopyComparison = "true";
+    document.addEventListener("click", async (event) => {{
+      const button = event.target.closest(".fp-copy-comparison button");
+      if (!button) return;
+      const panel = button.parentElement;
+      const input = panel.querySelector("input");
+      const status = panel.querySelector('[role="status"]');
+      try {{
+        await navigator.clipboard.writeText(input.value);
+        input.hidden = true;
+        status.textContent = "已複製";
+      }} catch {{
+        status.textContent = "請手動複製下方連結";
+        input.hidden = false;
+        input.focus();
+        input.select();
+      }}
+    }});
+  }}
+</script>''',
+            unsafe_allow_javascript=True,
+        )
         return
     with st.expander('分享這個頁面與比較選擇'):
         st.caption('複製下方連結，可在另一台電腦開啟相同分站、場次、A／B 車手、分析分頁與大字設定。額外加入的節奏車手、圈次範圍、同步查看圈次、距離放大與圖表游標不包含在連結中。')
