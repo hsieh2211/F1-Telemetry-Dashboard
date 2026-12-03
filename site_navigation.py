@@ -7,7 +7,7 @@ from race_data import read_catalogue
 VIEWS = {'觀賽首頁':'home', '賽程與賽道':'calendar', '車迷入門':'learn', '數據分析':'analysis'}
 TABS = ['最快圈比對','整場節奏與輪胎','單圈資料']
 QUERY_KEYS = ('year','event','session','a','b','large')
-BASE_URL = 'https://f1-telemetry-dashboard-gjhcvpyqwiuphhtx3vdnu2.streamlit.app/'
+BASE_URL = 'https://fastlap-f1.streamlit.app/'
 
 
 def slug(event):
