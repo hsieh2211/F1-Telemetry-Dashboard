@@ -60,17 +60,18 @@ def sector_times(rows):
     return sectors
 
 
-def show_sector_comparison(rows):
+def show_sector_comparison(rows, lap):
     a_code, b_code = (escape(code) for code, _ in rows)
     sectors = sector_times(rows)
-    largest_gap = max((abs(gap) for _, _, _, gap in sectors if gap is not None), default=0)
+    comparable_gaps = [abs(gap) for _, _, _, gap in sectors if gap is not None]
+    largest_gap = max(comparable_gaps, default=0)
     body = []
     for label, a, b, gap in sectors:
         a_time, b_time = ("—" if value is None else f"{value / 1000:.3f}" for value in (a, b))
         if gap is None:
             result = "資料缺漏"
         elif gap == 0:
-            result = "同速"
+            result = "用時相同"
         else:
             faster = a_code if gap > 0 else b_code
             result = f"{faster} 快 {abs(gap) / 1000:.3f}"
@@ -78,22 +79,25 @@ def show_sector_comparison(rows):
                 result = f"<strong>{result}</strong>"
         body.append(f'<tr><th scope="row">{label}</th><td>{a_time}</td><td>{b_time}</td><td>{result}</td></tr>')
     st.html(
-        '<table class="fp-sector-table"><caption>分段計時（秒）</caption>'
+        f'<table class="fp-sector-table"><caption>第 {lap} 圈 · 分段計時（秒）</caption>'
         f'<thead><tr><th scope="col">分段</th><th scope="col">{a_code}</th>'
         f'<th scope="col">{b_code}</th><th scope="col">差距</th></tr></thead>'
         f'<tbody>{"".join(body)}</tbody></table>'
     )
-    st.caption('使用 FastF1 的分段紀錄。— 表示未提供；粗體標示有資料的分段中差距最大者。分段值可能包含進出站或中立化期間的圈次。')
+    st.caption('S1、S2、S3 依序是單圈的三個計時區段。— 表示缺少計時，粗體標示最大用時差。')
+    if not comparable_gaps:
+        st.caption('這一圈沒有兩位車手皆有計時的分段。')
+    elif len(comparable_gaps) < len(sectors):
+        st.caption(f'兩位車手都有計時的區段為 {len(comparable_gaps)}／{len(sectors)} 段。')
+    excluded = [code for code, row in rows if row is not None and not row['included']]
+    if excluded:
+        st.caption('、'.join(excluded) + ' 的這一圈未納入有效圈節奏。分段仍顯示 FastF1 原始計時，排除原因可在下方圈次明細查看。')
 
 
-def show_lap_details(annotated, chosen, focus, tyres, sector_pair):
+def show_lap_details(rows, focus, tyres):
     with st.container(border=True,key='pace_lap_details'):
         st.markdown(f'### 第 {focus} 圈 · 同步查看')
         st.caption('對齊同一比賽圈次；不代表各車在同一時刻或同一賽道位置。')
-        rows=selected_rows(annotated,chosen,focus)
-        if len(sector_pair) == 2:
-            details = dict(rows)
-            show_sector_comparison([(code, details.get(code)) for code in sector_pair])
         for start in range(0,len(rows),2):
             for column,(driver,row) in zip(st.columns(min(2,len(rows)-start)),rows[start:start+2]):
                 with column:
@@ -126,10 +130,14 @@ def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identi
     focus_key='pace_focus_'+suffix
     st.session_state[focus_key]=bounded_lap(st.session_state.get(focus_key,lower),lower,upper)
     focus=st.selectbox('同步查看圈次',range(lower,upper+1),key=focus_key,format_func=lambda n:f'第 {n} 圈')
+    rows = selected_rows(annotated, chosen, focus)
+    if len(sector_pair) == 2:
+        details = dict(rows)
+        show_sector_comparison([(code, details.get(code)) for code in sector_pair], focus)
     st.caption('點選圈速點、排除標記或輪胎格，可同步更新圈次；手機與鍵盤也可使用上方選單。白色虛線標示目前圈次。')
     chart_key='pace_linked_'+suffix+'_'+'_'.join(chosen)+f'_{lower}_{upper}'
     for index,chart in enumerate(linked_chart(annotated,chosen,colours,tyres,lower,upper,focus)):
         key=chart_key+'_'+str(index)
         st.altair_chart(chart,width='stretch',theme=None,key=key,selection_mode='lap_pick',
                         on_select=lambda key=key:accept_chart_lap(key,focus_key,lower,upper))
-    show_lap_details(annotated,chosen,focus,tyres,sector_pair)
+    show_lap_details(rows,focus,tyres)
