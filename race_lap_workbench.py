@@ -27,17 +27,25 @@ def selected_rows(annotated, chosen, lap):
 def linked_chart(annotated, chosen, colours, tyres, lower, upper, focus):
     curve,excluded=pace_charts(annotated,chosen,colours,lower,upper)
     tyre=tyre_chart(annotated,chosen,tyres,lower,upper)
+    tyre.encoding.y['title'] = '車手'
     pick=alt.selection_point(name='lap_pick',fields=['lap'],on='click',clear=False,toggle=False)
+    scale=alt.Scale(domain=[lower-.5,upper+.5],nice=False,zero=False)
+    laps = pd.DataFrame({'lap': range(lower, upper + 1)})
+    hit = alt.Chart(laps, name='pace_hit').transform_calculate(
+        left='datum.lap - 0.5', right='datum.lap + 0.5',
+    ).mark_rect(opacity=0, aria=False).encode(x=alt.X('left:Q', scale=scale), x2='right:Q')
+    marker=alt.Chart(pd.DataFrame({'focus':[focus]}), name='pace_cursor').mark_rule(
+        color='#f5f8fc',strokeDash=[5,4],strokeWidth=1.5,
+    ).encode(x=alt.X('focus:Q',scale=scale))
     panels=[]
     for chart,title in ((curve,'有效逐圈圈速'),(excluded,'未納入節奏的圈'),(tyre,'逐圈輪胎使用')):
         chart=chart.copy(deep=True)
         chart.config=alt.Undefined
         chart.background=alt.Undefined
         chart.padding=alt.Undefined
-        scale=alt.Scale(domain=[lower-.5,upper+.5],nice=False,zero=False)
         chart.encoding.x.scale=scale
-        marker=alt.Chart(pd.DataFrame({'focus':[focus]})).mark_rule(color='#f5f8fc',strokeDash=[5,4],strokeWidth=1.5).encode(x=alt.X('focus:Q',scale=scale))
-        panel=alt.layer(chart.add_params(pick),marker).properties(title=title,width='container')
+        chart.mark['clip'] = True
+        panel=alt.layer(hit, chart, marker, height=chart.height).add_params(pick).properties(title=title,width='container')
         panels.append(_theme(panel).configure_axisY(minExtent=36,maxExtent=36).properties(
             autosize=alt.AutoSizeParams(type='fit-x',contains='padding',resize=True)))
     return panels
@@ -134,10 +142,11 @@ def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identi
     if len(sector_pair) == 2:
         details = dict(rows)
         show_sector_comparison([(code, details.get(code)) for code in sector_pair], focus)
-    st.caption('點選圈速點、排除標記或輪胎格，可同步更新圈次；手機與鍵盤也可使用上方選單。白色虛線標示目前圈次。')
+    st.caption('點圖選圈。手機可左右拖曳選圈，上下滑動瀏覽。白色虛線在三張圖上標示同一圈。')
     chart_key='pace_linked_'+suffix+'_'+'_'.join(chosen)+f'_{lower}_{upper}'
-    for index,chart in enumerate(linked_chart(annotated,chosen,colours,tyres,lower,upper,focus)):
-        key=chart_key+'_'+str(index)
-        st.altair_chart(chart,width='stretch',theme=None,key=key,selection_mode='lap_pick',
-                        on_select=lambda key=key:accept_chart_lap(key,focus_key,lower,upper))
+    with st.container(key='pace_linked_charts'):
+        for index,chart in enumerate(linked_chart(annotated,chosen,colours,tyres,lower,upper,focus)):
+            key=chart_key+'_'+str(index)
+            st.altair_chart(chart,width='stretch',theme=None,key=key,selection_mode='lap_pick',
+                            on_select=lambda key=key:accept_chart_lap(key,focus_key,lower,upper))
     show_lap_details(rows,focus,tyres)

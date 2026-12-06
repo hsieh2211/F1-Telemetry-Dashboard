@@ -59,8 +59,11 @@ class LapWorkbenchTests(unittest.TestCase):
             self.assertEqual(len(spec['params']),1)
             self.assertEqual(spec['params'][0]['select']['fields'],['lap'])
             self.assertEqual(spec['autosize']['type'],'fit-x')
-            self.assertEqual(spec['layer'][0]['encoding']['x']['scale']['domain'],[.5,8.5])
-            self.assertFalse(spec['layer'][0]['encoding']['x']['scale']['nice'])
+            self.assertEqual([layer.get('name') for layer in spec['layer']][::2], ['pace_hit', 'pace_cursor'])
+            self.assertTrue(spec['layer'][1]['encoding']['y']['title'])
+            for layer in spec['layer']:
+                self.assertEqual(layer['encoding']['x']['scale']['domain'],[.5,8.5])
+                self.assertFalse(layer['encoding']['x']['scale']['nice'])
         records=[r for spec in specs for rows in spec['datasets'].values() for r in rows]
         self.assertTrue(any(r.get('focus')==4 for r in records))
         self.assertTrue(any('進出站圈' in r.get('excluded_reason','') for r in records))

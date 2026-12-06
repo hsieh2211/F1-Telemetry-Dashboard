@@ -1,0 +1,91 @@
+<script>
+(() => {
+  const key = Symbol.for("fastlap.paceTouch");
+  if (document[key]) return;
+  document[key] = true;
+
+  const charts = ".st-key-pace_linked_charts";
+  const hitMarks = ".pace_hit_marks";
+  const cursorMarks = ".pace_cursor_marks line";
+  const options = { capture: true, passive: true };
+  const threshold = 8;
+  let gesture, frame, suppressClick;
+
+  function lapIndex(event, active) {
+    const { bounds, marks } = active;
+    const index = Math.floor((event.clientX - bounds.left) / bounds.width * marks.length);
+    return Math.max(0, Math.min(marks.length - 1, index));
+  }
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    for (const cursor of gesture?.cursors ?? []) cursor.line.style.removeProperty("translate");
+    frame = gesture = undefined;
+  }
+
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch") return;
+    reset();
+    if (!event.isPrimary) return;
+    suppressClick = false;
+    const stack = event.target.closest(charts);
+    const svg = event.target.closest("svg");
+    const layer = stack && svg?.querySelector(hitMarks);
+    const bounds = layer?.getBoundingClientRect();
+    if (!bounds?.width || event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+
+    const cursors = Array.from(stack.querySelectorAll(cursorMarks), line => ({
+      line, bounds: line.closest("svg").querySelector(hitMarks).getBoundingClientRect(),
+      origin: line.getBoundingClientRect().left, scale: line.getScreenCTM().a,
+    }));
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY,
+                bounds, marks: layer.children, cursors };
+  }, options);
+
+  document.addEventListener("pointermove", event => {
+    if (!gesture || event.pointerId !== gesture.id || event.pointerType !== "touch") return;
+    if (!gesture.horizontal) {
+      const dx = Math.abs(event.clientX - gesture.x);
+      const dy = Math.abs(event.clientY - gesture.y);
+      if (dy >= threshold && dy >= dx) {
+        reset();
+        return;
+      }
+      if (dx < threshold || dx <= dy) return;
+      gesture.horizontal = true;
+    }
+    gesture.index = lapIndex(event, gesture);
+    if (frame !== undefined) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      const fraction = (gesture.index + 0.5) / gesture.marks.length;
+      for (const { line, bounds, origin, scale } of gesture.cursors) {
+        line.style.translate = ((bounds.left + bounds.width * fraction - origin) / scale) + "px";
+      }
+    });
+  }, options);
+
+  document.addEventListener("pointerup", event => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const target = gesture.horizontal && gesture.marks[lapIndex(event, gesture)];
+    reset();
+    if (!target?.isConnected) return;
+    suppressClick = true;
+    // Reuse the chart's normal selection callback once, after the drag ends.
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, view: window }));
+  }, options);
+
+  document.addEventListener("pointercancel", event => {
+    if (event.pointerId === gesture?.id) reset();
+  }, options);
+
+  document.addEventListener("click", event => {
+    if (suppressClick && event.isTrusted && event.target.closest(charts) &&
+        (event.pointerType === "touch" || event.sourceCapabilities?.firesTouchEvents)) {
+      suppressClick = false;
+      event.stopImmediatePropagation();
+    }
+  }, options);
+})();
+</script>
