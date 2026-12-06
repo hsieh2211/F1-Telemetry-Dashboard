@@ -86,20 +86,24 @@ def show_sector_comparison(rows, lap):
             if abs(gap) == largest_gap:
                 result = f"<strong>{result}</strong>"
         body.append(f'<tr><th scope="row">{label}</th><td>{a_time}</td><td>{b_time}</td><td>{result}</td></tr>')
+    no_pair = '這一圈沒有兩位車手皆有計時的分段。'
+    partial = f'兩位車手都有計時的區段為 {len(comparable_gaps)}／{len(sectors)} 段。'
+    coverage = no_pair if not comparable_gaps else partial if len(comparable_gaps) < len(sectors) else ''
+    excluded = [escape(code) for code, row in rows if row is not None and not row['included']]
+    exclusion = ' 的這一圈未納入有效圈節奏。分段仍顯示 FastF1 原始計時，排除原因可在下方圈次明細查看。'
+    excluded_notice = '、'.join(excluded) + exclusion if excluded else ''
     st.html(
         f'<table class="fp-sector-table"><caption>第 {lap} 圈 · 分段計時（秒）</caption>'
         f'<thead><tr><th scope="col">分段</th><th scope="col">{a_code}</th>'
         f'<th scope="col">{b_code}</th><th scope="col">差距</th></tr></thead>'
         f'<tbody>{"".join(body)}</tbody></table>'
+        '<div class="fp-sector-notes">'
+        '<div>S1、S2、S3 依序是單圈的三個計時區段。— 表示缺少計時，粗體標示最大用時差。</div>'
+        f'<div class="fp-sector-note"><span aria-hidden="true">{no_pair}</span>'
+        f'<span aria-hidden="true">{partial}</span><span>{coverage}</span></div>'
+        f'<div class="fp-sector-note"><span aria-hidden="true">{a_code}、{b_code}{exclusion}</span>'
+        f'<span>{excluded_notice}</span></div></div>'
     )
-    st.caption('S1、S2、S3 依序是單圈的三個計時區段。— 表示缺少計時，粗體標示最大用時差。')
-    if not comparable_gaps:
-        st.caption('這一圈沒有兩位車手皆有計時的分段。')
-    elif len(comparable_gaps) < len(sectors):
-        st.caption(f'兩位車手都有計時的區段為 {len(comparable_gaps)}／{len(sectors)} 段。')
-    excluded = [code for code, row in rows if row is not None and not row['included']]
-    if excluded:
-        st.caption('、'.join(excluded) + ' 的這一圈未納入有效圈節奏。分段仍顯示 FastF1 原始計時，排除原因可在下方圈次明細查看。')
 
 
 def show_lap_details(rows, focus, tyres):
