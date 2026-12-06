@@ -33,7 +33,7 @@ def linked_chart(annotated, chosen, colours, tyres, lower, upper, focus):
     laps = pd.DataFrame({'lap': range(lower, upper + 1)})
     hit = alt.Chart(laps, name='pace_hit').transform_calculate(
         left='datum.lap - 0.5', right='datum.lap + 0.5',
-    ).mark_rect(opacity=0, aria=False).encode(x=alt.X('left:Q', scale=scale), x2='right:Q')
+    ).mark_rect(opacity=0, aria=False, tooltip=None).encode(x=alt.X('left:Q', scale=scale), x2='right:Q')
     marker=alt.Chart(pd.DataFrame({'focus':[focus]}), name='pace_cursor').mark_rule(
         color='#f5f8fc',strokeDash=[5,4],strokeWidth=1.5,
     ).encode(x=alt.X('focus:Q',scale=scale))
@@ -142,7 +142,7 @@ def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identi
     if len(sector_pair) == 2:
         details = dict(rows)
         show_sector_comparison([(code, details.get(code)) for code in sector_pair], focus)
-    st.caption('點圖選圈。手機可左右拖曳選圈，上下滑動瀏覽。白色虛線在三張圖上標示同一圈。')
+    st.caption('滑鼠左右移動或手機拖曳可同步選圈。滑鼠停下或手指放開後，更新分段明細。')
     chart_key='pace_linked_'+suffix+'_'+'_'.join(chosen)+f'_{lower}_{upper}'
     with st.container(key='pace_linked_charts'):
         for index,chart in enumerate(linked_chart(annotated,chosen,colours,tyres,lower,upper,focus)):
