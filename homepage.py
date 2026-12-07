@@ -37,8 +37,11 @@ def choose_home_entry(section, index=None):
     from site_navigation import go_to
     if index is not None:
         st.session_state.update(home_event=index, home_session="R")
-    if section in ("賽程與賽道", "2026 賽季知識"):
-        go_to("賽程與賽道" if section == "賽程與賽道" else "車迷入門")
+    if section == "賽程與賽道":
+        go_to("賽程與賽道", "賽程與觀賽重點")
+        return
+    if section == "2026 賽季知識":
+        go_to("車迷入門")
         return
     st.session_state["home_section"] = section
     st.session_state["home_jump"] = {

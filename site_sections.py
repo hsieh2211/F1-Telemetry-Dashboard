@@ -7,6 +7,7 @@ from season_content import load_season_content
 from season_profiles import render_profiles
 from site_navigation import go_to
 from race_pace import laps_path
+from season_results import render_classification
 
 
 def calendar_event_label(root, event, guides):
@@ -23,7 +24,7 @@ def section_style(root):
 def render_calendar(root):
     section_style(root)
     st.title('2026 賽程與賽道')
-    st.write('選一站，先看台灣時間與觀賽重點，再進入同場次的數據分析。')
+    st.write('選一站查看正式賽果、台灣時間與觀賽重點。')
     catalogue=read_catalogue(root/'data/schedule_2026.json')
     guides=load_guides(root)
     events=catalogue['events']
@@ -48,7 +49,11 @@ def render_calendar(root):
     st.button('分析這個場次',key='calendar_analysis',on_click=go_to,args=('數據分析',),disabled=not exists,type='primary')
     if not exists:
         st.info('這個場次尚無離線最快圈檔案，可先閱讀賽道與賽程，或選擇其他已收錄場次。')
-    render_race_guide(event,code,guides,catalogue)
+    results, guide = st.tabs(("正式賽果", "賽程與觀賽重點"), key="calendar_tab", on_change="rerun")
+    with results:
+        render_classification(root, 2026, event["event"], code)
+    with guide:
+        render_race_guide(event,code,guides,catalogue)
 
 
 def render_learning(root):

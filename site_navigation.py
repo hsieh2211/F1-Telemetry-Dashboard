@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 import streamlit as st
 from race_data import read_catalogue
 
-VIEWS = {'觀賽首頁':'home', '賽程與賽道':'calendar', '車迷入門':'learn', '數據分析':'analysis'}
+VIEWS = {'觀賽首頁':'home', '賽程與賽道':'calendar', '積分榜':'standings', '車迷入門':'learn', '數據分析':'analysis'}
 TABS = ['最快圈比對','整場節奏與輪胎','單圈資料']
 QUERY_KEYS = ('year','event','session','a','b','large')
 BASE_URL = 'https://fastlap-f1.streamlit.app/'
@@ -72,12 +72,14 @@ def mirror_selection(selection):
                 st.session_state[key]=selection[source]
 
 
-def go_to(view):
+def go_to(view, calendar_tab=None):
     selection=current_selection()
     mirror_selection(selection)
     st.session_state['_route_selection']=selection
     st.session_state['site_view']=view
     st.session_state['page']=VIEWS[view]
+    if calendar_tab is not None:
+        st.session_state['calendar_tab']=calendar_tab
     if view=='觀賽首頁':
         st.session_state['home_section']='案例與分析'
 

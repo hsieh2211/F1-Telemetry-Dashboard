@@ -18,11 +18,11 @@ from analysis_window import distance_controls, set_window, window_observation
 # Long-lived Streamlit workers can retain imported UI modules after a deploy.
 # Refresh this release's UI modules once, before constructing any widgets.
 import importlib
-for module_name in ("site_navigation", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
+for module_name in ("site_navigation", "homepage", "season_results", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-07-stable-pace-layout":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-07-season-results":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-07-stable-pace-layout"
+        ui_module._fp_ui_release = "2026-12-07-season-results"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 from analysis_telemetry import telemetry_chart, aligned_samples
@@ -43,6 +43,11 @@ page = render_navigation(site_root)
 if page == "home":
     from homepage import render_home
     render_home(site_root)
+    share_current(site_root)
+    st.stop()
+if page == "standings":
+    from season_results import render_standings
+    render_standings(site_root, 2026)
     share_current(site_root)
     st.stop()
 if page in ("calendar", "learn"):
@@ -124,6 +129,7 @@ try:
     )
     with context_slot:
         st.html(f'<div class="fp-session-line"><strong>{escape(guide_titles.get(selected_event, {}).get("title", selected_event))}</strong><span>{current_year} · {escape(SESSION_NAMES[selected_type_code])}</span><small>依所選場次的離線資料比較</small></div>')
+        st.button("查看這場賽果", key="analysis_results", on_click=go_to, args=("賽程與賽道", "正式賽果"))
     start = selected["sessions"][selected_type_code]["start_utc"]
     state, message = session_state(start, now)
 
