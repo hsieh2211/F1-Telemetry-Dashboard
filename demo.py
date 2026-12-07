@@ -18,13 +18,14 @@ from analysis_window import distance_controls, set_window, window_observation
 # Long-lived Streamlit workers can retain imported UI modules after a deploy.
 # Refresh this release's UI modules once, before constructing any widgets.
 import importlib
-for module_name in ("site_navigation", "race_guide", "season_results", "homepage", "site_sections", "race_lap_workbench", "pit_comparison", "race_pace_ui", "analysis_telemetry"):
+for module_name in ("site_navigation", "race_guide", "season_results", "qatar_demo", "homepage", "site_sections", "race_lap_workbench", "pit_comparison", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-mobile-analysis":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-share-pit":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-08-mobile-analysis"
+        ui_module._fp_ui_release = "2026-12-08-share-pit"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
+from qatar_demo import IDENTITY as QATAR_RACE, DRIVERS as QATAR_DRIVERS, demo_url
 from analysis_telemetry import telemetry_chart, aligned_samples
 
 # Keep the UI session list self-contained so Streamlit hot reloads a newly
@@ -193,6 +194,11 @@ if ready:
                 f'<span>B · {escape(driver_label(driver2))}</span></p>')
     with share_slot:
         share_current(site_root)
+        if (current_year, selected_event, selected_type_code) == QATAR_RACE and (driver1, driver2) == QATAR_DRIVERS:
+            if st.session_state.get("analysis_tab") == "最快圈比對":
+                st.link_button("下一步｜看 ANT 第 11 圈進站", demo_url("整場節奏與輪胎"))
+            elif st.session_state.get("analysis_tab") == "整場節奏與輪胎":
+                st.link_button("回到 ANT／RUS 最快圈", demo_url("最快圈比對"))
     if driver1 == driver2:
         with context_slot:
             st.info("請選擇兩位不同車手，才能比較差異。")

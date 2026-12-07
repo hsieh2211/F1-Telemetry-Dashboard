@@ -8,6 +8,7 @@ from season_profiles import render_profiles
 from site_navigation import go_to
 from race_pace import laps_path
 from season_results import render_classification
+from qatar_demo import IDENTITY as QATAR_RACE, demo_url
 
 
 def calendar_event_label(event, guides):
@@ -44,7 +45,9 @@ def render_calendar(root):
         '分析這個場次', key='calendar_analysis', on_click=go_to,
         args=('數據分析',), disabled=not exists, type='primary',
     )
-    if not exists:
+    if (2026, event["event"], code) == QATAR_RACE and exists and has_laps:
+        status.link_button("下一步｜比較 ANT／RUS 最快圈", demo_url("最快圈比對"))
+    elif not exists:
         status.caption('這個場次尚無可比較的最快圈。')
     elif has_laps:
         status.caption('可查看最快圈、逐圈節奏與輪胎策略。')

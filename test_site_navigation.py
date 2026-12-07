@@ -44,6 +44,45 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertEqual(fresh.selectbox(key='analysis_b').value,'VER')
             self.assertEqual(fresh.session_state['analysis_tab'],'整場節奏與輪胎')
 
+    def test_pit_share_restores_another_station_and_an_extra_driver(self):
+        from qatar_demo import demo_url
+
+        qatar = {key: values[-1] for key, values in parse_qs(
+            urlparse(demo_url("整場節奏與輪胎")).query
+        ).items()}
+        app = self.app(qatar).run()
+        self.assertFalse(app.exception)
+        qatar_key = "pit_compare_2026_Qatar Grand Prix_R"
+        self.assertEqual(app.selectbox(key=qatar_key + "_driver").value, "ANT")
+        self.assertEqual(app.selectbox(key=qatar_key + "_ANT").value, 11)
+        app.selectbox(key=qatar_key + "_ANT").set_value(35).run()
+        self.assertEqual(app.selectbox(key=qatar_key + "_ANT").value, 35)
+
+        url = dict(qatar, event="abu_dhabi_grand_prix", a="VER", b="PIA", pit_driver="ALO", pit_lap="37")
+        app = self.app(url).run()
+        self.assertFalse(app.exception)
+        key = "pit_compare_2026_Abu Dhabi Grand Prix_R"
+        self.assertEqual(app.selectbox(key=key + "_driver").value, "ALO")
+        self.assertEqual(app.selectbox(key=key + "_ALO").value, 37)
+        self.assertEqual(app.selectbox(key="analysis_a").value, "VER")
+        self.assertEqual(app.selectbox(key="analysis_b").value, "PIA")
+        app.selectbox(key=key + "_ALO").set_value(15).run()
+        part = next(x.proto.body for x in app.get("html") if 'aria-label="進站比較連結"' in x.proto.body)
+        link = unescape(re.search(r'aria-label="進站比較連結" value="([^"]+)"', part).group(1))
+        shared = {key: values[-1] for key, values in parse_qs(urlparse(link).query).items()}
+        self.assertEqual(shared, dict(url, pit_lap="15"))
+        fresh = self.app(shared).run()
+        self.assertFalse(fresh.exception)
+        self.assertEqual(fresh.selectbox(key=key + "_ALO").value, 15)
+
+    def test_missing_pit_lap_provides_a_fallback(self):
+        query = dict(site_view="數據分析", year="2026", event="qatar_grand_prix",
+                     session="R", a="ANT", b="RUS", pit_driver="ANT", pit_lap="999")
+        app = self.app(query).run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any("沒有連結指定" in item.value for item in app.info))
+        self.assertEqual(app.selectbox(key="pit_compare_2026_Qatar Grand Prix_R_ANT").value, 11)
+
     def test_navigation_roundtrip_retains_selection(self):
         app=self.app().run()
         app.selectbox(key='home_event').set_value(20).run()

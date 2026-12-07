@@ -8,6 +8,7 @@ from race_data import read_catalogue
 VIEWS = {'觀賽首頁':'home', '賽程與賽道':'calendar', '積分榜':'standings', '車迷入門':'learn', '數據分析':'analysis'}
 TABS = ['最快圈比對','整場節奏與輪胎','單圈資料']
 QUERY_KEYS = ('year','event','session','a','b','large')
+PIT_KEYS = ('pit_driver', 'pit_lap')
 BASE_URL = 'https://fastlap-f1.streamlit.app/'
 
 
@@ -15,8 +16,18 @@ def slug(event):
     return re.sub(r'[^a-z0-9]+','_',event.lower()).strip('_')
 
 
+def analysis_url(identity, drivers, tab, *, large=False, pit=None):
+    year, event, session = identity
+    query = dict(site_view="數據分析", year=year, event=slug(event), session=session,
+                 analysis_tab=tab, large=int(large))
+    query.update(zip(("a", "b"), drivers))
+    if pit is not None:
+        query.update(zip(PIT_KEYS, pit))
+    return BASE_URL + "?" + urlencode(query)
+
+
 def query_signature(query):
-    return tuple((k,str(query.get(k,''))) for k in ('site_view','analysis_tab')+QUERY_KEYS)
+    return tuple((k,str(query.get(k,''))) for k in ('site_view','analysis_tab')+QUERY_KEYS+PIT_KEYS)
 
 
 def decode_link(query, catalogue):
@@ -49,7 +60,19 @@ def decode_link(query, catalogue):
     tab=query.get('analysis_tab',TABS[0])
     if tab not in TABS:
         tab=TABS[0]
-    return dict(view=view,index=index,code=code,a=driver('a'),b=driver('b'),tab=tab,large=query.get('large')=='1'),notices
+    pit = None
+    if any(key in query for key in PIT_KEYS):
+        pit_driver, pit_lap = (query.get(key, "") for key in PIT_KEYS)
+        valid_event = requested in lookup and query.get("year", "2026") == "2026"
+        if (view == "數據分析" and valid_event and code == query.get("session") and code in ("R", "S")
+                and re.fullmatch(r"[A-Z]{3}", pit_driver) and re.fullmatch(r"[1-9][0-9]{0,2}", pit_lap)):
+            pit = ((catalogue["year"], events[index]["event"], code), pit_driver, int(pit_lap))
+            if "analysis_tab" not in query:
+                tab = TABS[1]
+        else:
+            notices.append("進站連結的分站、車手或圈次格式無效，已使用一般分析設定。")
+    return dict(view=view,index=index,code=code,a=driver('a'),b=driver('b'),tab=tab,
+                large=query.get('large')=='1',pit=pit),notices
 
 
 def current_selection():
@@ -100,14 +123,14 @@ def restore_link(root):
         if changed=={'analysis_tab'}:
             st.session_state['_route_query']=signature
             return
-    explicit=any(k in query for k in ('site_view','analysis_tab')+QUERY_KEYS)
+    explicit=any(k in query for k in ('site_view','analysis_tab')+QUERY_KEYS+PIT_KEYS)
     if explicit and signature!=last:
         catalogue=read_catalogue(root/'data/schedule_2026.json')
         selection,notices=decode_link(query,catalogue)
         mirror_selection(selection)
         st.session_state.update(page=VIEWS[selection['view']],site_view=selection['view'],
                                 analysis_tab=selection['tab'],analysis_large=selection['large'],
-                                _route_selection=selection,_route_notice=notices)
+                                _route_selection=selection,_route_notice=notices,_route_pit=selection['pit'])
     st.session_state['_route_query']=signature
 
 
@@ -161,6 +184,13 @@ def sync_link(root):
     for key in QUERY_KEYS:
         if key not in desired and key in current:
             del st.query_params[key]
+    if st.session_state.get("page") != "analysis" or any(
+        current.get(key, "2026" if key == "year" else None) != desired[key]
+        for key in ("year", "event", "session")
+    ):
+        for key in PIT_KEYS:
+            if key in current:
+                del st.query_params[key]
     updates={k:v for k,v in desired.items() if current.get(k)!=v}
     if updates:
         st.query_params.update(updates)
@@ -171,14 +201,9 @@ def sync_link(root):
     return BASE_URL+'?'+urlencode(public)
 
 
-def share_current(root):
-    try:
-        url=sync_link(root)
-    except (OSError,ValueError,TypeError,KeyError):
-        return
-    if st.session_state.get('page') == 'analysis':
-        st.html(
-            f'''<div class="fp-copy-comparison">
+def copy_link(url, label, input_label):
+    st.html(
+        f'''<div class="fp-copy-comparison">
   <style>
     .fp-copy-comparison button {{
       color: var(--st-text-color, #e5edf8);
@@ -194,9 +219,9 @@ def share_current(root):
     .fp-copy-comparison input[hidden] {{ display: none; }}
     .fp-copy-comparison [role="status"] {{ margin-inline-start: .5rem; }}
   </style>
-  <button type="button">複製這組比較連結</button>
+  <button type="button">{escape(label)}</button>
   <span role="status"></span>
-  <input type="url" aria-label="比較連結" value="{escape(url)}" readonly hidden>
+  <input type="url" aria-label="{escape(input_label)}" value="{escape(url)}" readonly hidden>
 </div>
 <script>
   if (!document.documentElement.dataset.fpCopyComparison) {{
@@ -220,8 +245,17 @@ def share_current(root):
     }});
   }}
 </script>''',
-            unsafe_allow_javascript=True,
-        )
+        unsafe_allow_javascript=True,
+    )
+
+
+def share_current(root):
+    try:
+        url = sync_link(root)
+    except (OSError, ValueError, TypeError, KeyError):
+        return
+    if st.session_state.get("page") == "analysis":
+        copy_link(url, "複製這組比較連結", "比較連結")
         return
     if st.session_state.get("page") == "calendar":
         with st.expander("分享分站與場次"):

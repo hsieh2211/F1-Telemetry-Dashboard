@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from race_pace import pace_rows
+from site_navigation import TABS, analysis_url, copy_link
 
 
 def pit_visits(driver_laps):
@@ -69,20 +70,42 @@ def pit_summary_table(rows):
 
 
 @st.fragment
-def render_pit_comparison(frame, chosen, tyres, identity):
+def render_pit_comparison(frame, chosen, tyres, identity, comparison_pair):
+    year, event, session = identity
+    key = f"pit_compare_{year}_{event}_{session}"
+    request = st.session_state.get("_route_pit")
+    linked_driver = st.session_state.get(key + "_linked_driver")
+    requested_pit = request[1:] if request and request[0] == identity else None
+    candidate = requested_pit[0] if requested_pit else linked_driver
+
     visits = {}
-    for code in chosen:
+    for code in dict.fromkeys([*chosen, candidate]):
+        if code is None:
+            continue
         laps = frame[frame.driver.eq(code)]
         paired = pit_visits(laps)
         if paired:
             visits[code] = (laps, paired)
+
+    notice = None
+    if requested_pit:
+        st.session_state.pop("_route_pit", None)
+        driver, entry = requested_pit
+        if driver in visits and entry in visits[driver][1]:
+            st.session_state[key + "_driver"] = driver
+            st.session_state[key + "_" + driver] = entry
+            st.session_state[key + "_linked_driver"] = driver
+        else:
+            notice = "這場沒有連結指定的進出站配對，請選擇已收錄的進站紀錄。"
+            if driver not in chosen and driver != linked_driver:
+                visits.pop(driver, None)
+    if notice:
+        st.info(notice)
     if not visits:
         return
 
-    year, event, session = identity
-    key = f"pit_compare_{year}_{event}_{session}"
     with st.container(border=True):
-        st.subheader("進站前後對照")
+        st.subheader("進站前後對照", anchor="pit-stop-comparison")
         st.caption("對照進站前一圈、進出站圈與出站後一圈。這裡以整場紀錄查找進出站配對。")
         left, right = st.columns(2)
         driver = left.selectbox("進站車手", list(visits), key=key + "_driver")
@@ -91,6 +114,9 @@ def render_pit_comparison(frame, chosen, tyres, identity):
                                key=key + "_" + driver)
         rows = comparison_rows(driver_laps, entry, paired[entry], tyres)
         st.html(pit_summary_table(rows))
+        url = analysis_url(identity, comparison_pair, TABS[1],
+                           large=bool(st.session_state.get("analysis_large")), pit=(driver, entry))
+        copy_link(url, f"複製 {driver} 第 {entry} 圈進站連結", "進站比較連結")
         with st.expander("輪胎段與圈速統計細節"):
             st.dataframe(rows, hide_index=True, width="stretch")
         st.caption("進出站圈保留原始圈速與排除原因。圈速也會受到交通、油量和賽道狀況影響，不能單憑這幾圈歸因於輪胎。")

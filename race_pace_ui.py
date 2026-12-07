@@ -58,7 +58,7 @@ def render_race_pace(root, identity, title, selected_drivers=None):
     if not chosen:
         st.info("請至少選擇一位車手。")
         return
-    render_pit_comparison(frame, chosen, TYRES, identity)
+    render_pit_comparison(frame, chosen, TYRES, identity, sector_pair)
     selected = frame[frame["driver"].isin(chosen)]
     lower, upper = int(selected["lap"].min()), int(selected["lap"].max())
     if upper > lower:
