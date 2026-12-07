@@ -5,9 +5,9 @@ from race_guide import load_guides, render_race_guide
 from homepage import beginner_section, render_glossary
 from season_content import load_season_content
 from season_profiles import render_profiles
-from site_navigation import go_to
+from site_navigation import CALENDAR_TABS, GUIDE_TAB, RESULTS_TAB, calendar_url, copy_link, go_to
 from race_pace import laps_path
-from season_results import render_classification
+from season_results import get_classification, load_results, render_classification
 from qatar_demo import IDENTITY as QATAR_RACE, demo_url
 
 
@@ -25,27 +25,28 @@ def render_calendar(root):
     st.title('2026 賽程與賽道')
     st.write('選一站查看正式賽果、台灣時間與觀賽重點。')
     catalogue=read_catalogue(root/'data/schedule_2026.json')
+    year = catalogue['year']
     guides=load_guides(root)
     events=catalogue['events']
-    index=st.session_state.get('home_event',17)
-    if index not in range(len(events)):
-        index=0
+    if st.session_state.get('home_event') not in range(len(events)):
+        st.session_state['home_event'] = min(17, len(events) - 1)
     left,right=st.columns([2,1])
-    index=left.selectbox('選擇 2026 分站',range(len(events)),index=index,key='home_event',
+    index=left.selectbox('選擇 2026 分站',range(len(events)),key='home_event',
                          format_func=lambda i:calendar_event_label(events[i], guides))
     event=events[index]
     codes=[code for code in SESSION_NAMES if code in event['sessions']]
     if st.session_state.get('home_session') not in codes:
         st.session_state['home_session']='R'
     code=right.selectbox('場次',codes,format_func=SESSION_NAMES.get,key='home_session')
-    exists=existing_path(root,2026,event['event'],code).is_file()
-    has_laps=code in ('R','S') and laps_path(root,2026,event['event'],code).is_file()
+    identity = (year, event['event'], code)
+    exists = existing_path(root, *identity).is_file()
+    has_laps = code in ('R', 'S') and laps_path(root, *identity).is_file()
     action, status = st.columns([1, 2])
     action.button(
         '分析這個場次', key='calendar_analysis', on_click=go_to,
         args=('數據分析',), disabled=not exists, type='primary',
     )
-    if (2026, event["event"], code) == QATAR_RACE and exists and has_laps:
+    if identity == QATAR_RACE and exists and has_laps:
         status.link_button("下一步｜比較 ANT／RUS 最快圈", demo_url("最快圈比對"))
     elif not exists:
         status.caption('這個場次尚無可比較的最快圈。')
@@ -53,11 +54,18 @@ def render_calendar(root):
         status.caption('可查看最快圈、逐圈節奏與輪胎策略。')
     else:
         status.caption('可比較兩位車手的最快圈。')
-    results, guide = st.tabs(("正式賽果", "賽程與觀賽重點"), key="calendar_tab", on_change="rerun")
-    with results:
-        render_classification(root, 2026, event["event"], code)
-    with guide:
-        render_race_guide(event,code,guides,catalogue)
+    results, guide = st.tabs(CALENDAR_TABS, key="calendar_tab", on_change="rerun")
+    if results.open:
+        with results:
+            data = load_results(root, year)
+            result = get_classification(data, event["event"], code)
+            title = guides["events"].get(event["event"], {}).get("title", event["event"])
+            render_classification(root, year, title, code, result,
+                                  data["checked_on"] if data else None, calendar_url(identity, RESULTS_TAB))
+    if guide.open:
+        with guide:
+            render_race_guide(event,code,guides,catalogue)
+            copy_link(calendar_url(identity, GUIDE_TAB), "複製本站賽程連結", "賽程連結")
 
 
 def render_learning(root):

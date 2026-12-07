@@ -20,9 +20,9 @@ from analysis_window import distance_controls, set_window, window_observation
 import importlib
 for module_name in ("site_navigation", "race_guide", "season_results", "qatar_demo", "homepage", "site_sections", "race_lap_workbench", "pit_comparison", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-share-pit":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-session-results":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-08-share-pit"
+        ui_module._fp_ui_release = "2026-12-08-session-results"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 from qatar_demo import IDENTITY as QATAR_RACE, DRIVERS as QATAR_DRIVERS, demo_url

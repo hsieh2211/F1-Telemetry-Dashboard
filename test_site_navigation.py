@@ -7,7 +7,8 @@ from urllib.parse import urlparse,parse_qs
 from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 from race_data import read_catalogue
-from site_navigation import decode_link,BASE_URL
+from season_results import get_classification, load_results
+from site_navigation import GUIDE_TAB, RESULTS_TAB, decode_link, BASE_URL
 
 ROOT=Path(__file__).resolve().parent
 IS_FILE=Path.is_file
@@ -43,6 +44,44 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertEqual(fresh.selectbox(key='analysis_a').value,'NOR')
             self.assertEqual(fresh.selectbox(key='analysis_b').value,'VER')
             self.assertEqual(fresh.session_state['analysis_tab'],'整場節奏與輪胎')
+
+    def test_result_share_preserves_session_from_analysis_and_opens_fresh(self):
+        query = dict(site_view="數據分析", event="chinese_grand_prix", session="S", a="ANT", b="RUS")
+        app = self.app(query).run()
+        app.button(key="analysis_results").click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state["calendar_tab"], RESULTS_TAB)
+        self.assertEqual(app.selectbox(key="home_session").value, "S")
+
+        def link_params(label):
+            html = next(item.proto.body for item in app.get("html") if f'aria-label="{label}"' in item.proto.body)
+            url = unescape(re.search(rf'aria-label="{label}" value="([^"]+)"', html).group(1))
+            return {key: values[-1] for key, values in parse_qs(urlparse(url).query).items()}
+
+        result_link = link_params("賽果連結")
+        fresh = self.app(result_link).run()
+        self.assertFalse(fresh.exception)
+        self.assertEqual(fresh.selectbox(key="home_session").value, "S")
+        self.assertEqual(fresh.session_state["calendar_tab"], RESULTS_TAB)
+        self.assertTrue(any("中國站 · 衝刺賽結果" in item.proto.body for item in fresh.get("html")))
+        self.assertTrue(any("/china/sprint-results" in item.value for item in fresh.markdown))
+
+        app.session_state["calendar_tab"] = GUIDE_TAB
+        app.run()
+        fresh_guide = self.app(link_params("賽程連結")).run()
+        self.assertFalse(fresh_guide.exception)
+        self.assertEqual(fresh_guide.session_state["calendar_tab"], GUIDE_TAB)
+        self.assertEqual(fresh_guide.selectbox(key="home_session").value, "S")
+
+    def test_result_snapshot_covers_every_listed_session(self):
+        catalogue = read_catalogue(ROOT / "data/schedule_2026.json")
+        data = load_results(ROOT, catalogue["year"])
+        for event in catalogue["events"]:
+            for code in event["sessions"]:
+                with self.subTest(event=event["event"], session=code):
+                    result = get_classification(data, event["event"], code)
+                    self.assertTrue(result["rows"])
+                    self.assertTrue(result["source"].startswith("https://www.formula1.com/"))
 
     def test_pit_share_restores_another_station_and_an_extra_driver(self):
         from qatar_demo import demo_url

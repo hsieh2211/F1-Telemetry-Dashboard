@@ -5,6 +5,7 @@ from html import escape
 import streamlit as st
 
 from season_profiles import load_profiles
+from site_navigation import copy_link
 
 STATUS_LABELS = {
     "NC": "未列名",
@@ -15,6 +16,7 @@ STATUS_LABELS = {
     "EX": "取消資格",
     "DNQ": "未晉級",
     "WD": "退賽",
+    "RT": "退賽",
 }
 
 
@@ -34,6 +36,10 @@ def load_results(root, year):
         return None
 
 
+def get_classification(data, event, code):
+    return data["events"].get(event, {}).get(code) if data else None
+
+
 def classification_value(value):
     if value in STATUS_LABELS:
         return STATUS_LABELS[value]
@@ -49,19 +55,22 @@ def name_maps(root, year):
     return drivers, teams
 
 
-def table(headers, rows):
+def table(headers, rows, label):
     heading = "".join(f'<th scope="col">{escape(label)}</th>' for label in headers)
     body = "".join(
-        "<tr>" + "".join(f"<td>{value}</td>" for value in row) + "</tr>"
-        for row in rows
+        f'<tr><td>{position}</td><th scope="row">{driver}</th>'
+        + "".join(f"<td>{value}</td>" for value in details) + "</tr>"
+        for position, driver, *details in rows
     )
     st.html(f"""
       <style>
         .fp-results-table {{width:100%;border-collapse:collapse;line-height:1.45}}
         .fp-results-table th,.fp-results-table td {{padding:.55rem .45rem;border-bottom:1px solid #34445b;text-align:left}}
         .fp-results-table th {{color:var(--st-text-color);font-weight:600}}
+        .fp-results-table tbody th {{font-weight:400;overflow-wrap:anywhere}}
         .fp-results-table th:first-child,.fp-results-table td:first-child {{width:3.5rem}}
-        .fp-results-table td:not(:nth-child(2)) {{font-variant-numeric:tabular-nums}}
+        .fp-results-table td {{font-variant-numeric:tabular-nums}}
+        .fp-results-table thead th:not(:nth-child(2)),.fp-results-table td {{white-space:nowrap}}
         .fp-results-table small {{display:block;opacity:.78}}
         @media(max-width:475px) {{
             .fp-results-table {{font-size:.88rem}}
@@ -69,7 +78,7 @@ def table(headers, rows):
             .fp-results-table th:first-child,.fp-results-table td:first-child {{width:auto}}
         }}
       </style>
-      <table class="fp-results-table"><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>
+      <table class="fp-results-table" aria-label="{escape(label)}"><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>
     """)
 
 
@@ -79,9 +88,10 @@ def driver_cell(row, drivers, teams):
     return f'<strong>{escape(name)}</strong><small>{escape(row["code"])} · {escape(team)}</small>'
 
 
-def render_classification(root, year, event, code):
-    data = load_results(root, year)
-    result = data["events"].get(event, {}).get(code) if data else None
+def render_classification(root, year, title, code, result, checked_on, share_url):
+    session_name = {"R": "正賽", "Q": "排位賽", "S": "衝刺賽"}[code]
+    heading = f"{title} · {session_name}結果"
+    st.subheader(heading)
     if result is None:
         st.info("這個場次的正式賽果尚未收錄。")
         return
@@ -119,8 +129,9 @@ def render_classification(root, year, event, code):
         st.caption("名次依排位賽分類顯示。空白計時以「—」表示；若要查起跑位置，請看官方起跑順位。")
     else:
         st.caption("冠軍欄顯示完賽用時，其餘顯示相對差距或完賽狀態。")
-    st.markdown(f'[查看 Formula 1 官方賽果]({result["source"]})')
-    table(headers, rows)
+    st.markdown(f'[查看 Formula 1 官方賽果]({result["source"]}) · 核對日期 {checked_on}')
+    copy_link(share_url, "複製本場賽果連結", "賽果連結")
+    table(headers, rows, heading)
 
 
 def render_standings_tables(group, is_driver, drivers, teams):

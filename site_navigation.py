@@ -7,7 +7,10 @@ from race_data import read_catalogue
 
 VIEWS = {'觀賽首頁':'home', '賽程與賽道':'calendar', '積分榜':'standings', '車迷入門':'learn', '數據分析':'analysis'}
 TABS = ['最快圈比對','整場節奏與輪胎','單圈資料']
-QUERY_KEYS = ('year','event','session','a','b','large')
+RESULTS_TAB = '正式賽果'
+GUIDE_TAB = '賽程與觀賽重點'
+CALENDAR_TABS = (RESULTS_TAB, GUIDE_TAB)
+QUERY_KEYS = ('year','event','session','a','b','large','calendar_tab')
 PIT_KEYS = ('pit_driver', 'pit_lap')
 BASE_URL = 'https://fastlap-f1.streamlit.app/'
 
@@ -24,6 +27,14 @@ def analysis_url(identity, drivers, tab, *, large=False, pit=None):
     if pit is not None:
         query.update(zip(PIT_KEYS, pit))
     return BASE_URL + "?" + urlencode(query)
+
+
+def calendar_url(identity, tab=RESULTS_TAB):
+    year, event, session = identity
+    params = dict(site_view="賽程與賽道", year=year, event=slug(event), session=session)
+    if tab != RESULTS_TAB:
+        params["calendar_tab"] = tab
+    return BASE_URL + "?" + urlencode(params)
 
 
 def query_signature(query):
@@ -71,7 +82,11 @@ def decode_link(query, catalogue):
                 tab = TABS[1]
         else:
             notices.append("進站連結的分站、車手或圈次格式無效，已使用一般分析設定。")
+    calendar_tab = query.get('calendar_tab', RESULTS_TAB)
+    if calendar_tab not in CALENDAR_TABS:
+        calendar_tab = RESULTS_TAB
     return dict(view=view,index=index,code=code,a=driver('a'),b=driver('b'),tab=tab,
+                calendar_tab=calendar_tab,
                 large=query.get('large')=='1',pit=pit),notices
 
 
@@ -128,6 +143,8 @@ def restore_link(root):
         catalogue=read_catalogue(root/'data/schedule_2026.json')
         selection,notices=decode_link(query,catalogue)
         mirror_selection(selection)
+        if selection['view'] == '賽程與賽道':
+            st.session_state['calendar_tab'] = selection['calendar_tab']
         st.session_state.update(page=VIEWS[selection['view']],site_view=selection['view'],
                                 analysis_tab=selection['tab'],analysis_large=selection['large'],
                                 _route_selection=selection,_route_notice=notices,_route_pit=selection['pit'])
@@ -180,6 +197,8 @@ def sync_link(root):
             desired[key]=selection[key]
     if st.session_state.get('page')=='analysis':
         desired['large']='1' if st.session_state.get('analysis_large') else '0'
+    if st.session_state.get('page') == 'calendar' and st.session_state.get('calendar_tab') == GUIDE_TAB:
+        desired['calendar_tab'] = GUIDE_TAB
     current=st.query_params.to_dict()
     for key in QUERY_KEYS:
         if key not in desired and key in current:
@@ -257,10 +276,3 @@ def share_current(root):
     if st.session_state.get("page") == "analysis":
         copy_link(url, "複製這組比較連結", "比較連結")
         return
-    if st.session_state.get("page") == "calendar":
-        with st.expander("分享分站與場次"):
-            params = st.query_params.to_dict()
-            url = BASE_URL + "?" + urlencode({
-                key: params[key] for key in ("site_view", "year", "event", "session") if key in params
-            })
-            st.code(url, language=None)

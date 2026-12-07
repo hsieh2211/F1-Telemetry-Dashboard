@@ -9,7 +9,7 @@ import streamlit as st
 
 from race_data import read_catalogue, read_payload, existing_path, SESSION_NAMES
 from race_guide import load_guides, render_next_race, render_race_guide
-from season_results import load_results, name_maps
+from season_results import get_classification, load_results, name_maps
 from season_content import load_season_content, comparison_flags, window_samples
 from season_profiles import load_profiles, render_profiles, snapshot_rows
 
@@ -60,13 +60,13 @@ def choose_home_entry(section, index=None):
 
 def render_season_recap(root, year, events, guides):
     data = load_results(root, year)
-    if not data or not all(data["events"].get(event["event"], {}).get("R") for event in events):
+    if not data or not all(get_classification(data, event["event"], "R") for event in events):
         return
     standings = data["standings"]
     champion = standings["drivers"][0]
     constructor = standings["teams"][0]
     final_event = events[-1]["event"]
-    winner = data["events"][final_event]["R"]["rows"][0]
+    winner = get_classification(data, final_event, "R")["rows"][0]
     drivers, teams = name_maps(root, year)
     final_title = guides.get("events", {}).get(final_event, {}).get("title", final_event)
     highlights = (
