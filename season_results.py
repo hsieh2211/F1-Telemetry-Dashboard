@@ -110,22 +110,83 @@ def render_classification(root, year, event, code):
     table(headers, rows)
 
 
+def render_standings_tables(group, is_driver, drivers, teams):
+    leader_points = group[0]["points"]
+    cards, rows = [], []
+    for rank, row in enumerate(group):
+        position, points = row["position"], row["points"]
+        team = escape(teams.get(row["team"], row["team"]))
+        if is_driver:
+            name = escape(drivers.get(row["code"], row["name"]))
+            identity = driver_cell(row, drivers, teams)
+        else:
+            name = identity = team
+        if rank < 3:
+            gap = leader_points - points
+            if rank == 0 and len(group) > 1:
+                lead = points - group[1]["points"]
+                summary = f"領先第 2 名 {lead} 分" if lead else "與第 2 名同分"
+            elif rank == 0:
+                summary = "第 1 名"
+            else:
+                summary = f"距榜首 {gap} 分" if gap else "與榜首同分"
+            team_label = f"<small>{team}</small>" if is_driver else ""
+            cards.append(f'''
+                <li>
+                  <span class="fp-podium-rank">第 {position} 名</span>
+                  <h3>{name}</h3>{team_label}
+                  <div class="fp-podium-points">{points}<span> 分</span></div>
+                  <p>{summary}</p>
+                </li>
+            ''')
+        gap_above = group[rank - 1]["points"] - points if rank else None
+        if gap_above is None:
+            gap_text = "—"
+        elif gap_above == 0:
+            gap_text = "同分"
+        else:
+            gap_text = f"{gap_above} 分"
+        gap_style = ' class="fp-close-gap"' if gap_above == 1 else ""
+        points_share = points / leader_points if leader_points else 0
+        rows.append(f'''
+            <tr>
+              <td>{position}</td><th scope="row">{identity}</th>
+              <td><meter min="0" max="1" value="{points_share:.6f}" aria-hidden="true"></meter><strong>{points}</strong></td>
+              <td{gap_style}>{gap_text}</td>
+            </tr>
+        ''')
+    st.html(f'<ol class="fp-podium" aria-label="積分前三名">{"".join(cards)}</ol>')
+    st.subheader("完整排名")
+    identity_label = "車手／車隊" if is_driver else "車隊"
+    st.html(f'''
+        <table class="fp-standings-table">
+          <thead><tr>
+            <th scope="col">名次</th><th scope="col">{identity_label}</th>
+            <th scope="col">全年積分</th><th scope="col">與前一名差距</th>
+          </tr></thead>
+          <tbody>{"".join(rows)}</tbody>
+        </table>
+    ''')
+
+
 def render_standings(root, year):
-    st.title(f"{year} 年終積分榜")
-    data = load_results(root, year)
-    if data is None:
-        st.info("年終積分榜暫時無法讀取。")
-        return
-    st.caption(f'依 FIA 官方順位列出，核對日期 {data["checked_on"]}。')
-    if note := data["standings"].get("note"):
-        st.info(note)
-    selected = st.radio("積分榜類型", ("車手", "車隊"), horizontal=True, key="standings_type")
-    drivers, teams = name_maps(root, year)
-    is_driver = selected == "車手"
-    group = data["standings"]["drivers" if is_driver else "teams"]
-    rows = []
-    for row in group:
-        name = driver_cell(row, drivers, teams) if is_driver else escape(teams.get(row["team"], row["team"]))
-        rows.append((str(row["position"]), name, escape(str(row["points"]))))
-    table(("名次", "車手／車隊" if is_driver else "車隊", "全年積分"), rows)
-    st.markdown(f'[查看 FIA 年終積分文件]({data["standings"]["source"]})')
+    with st.container(key="season_standings"):
+        st.html("<style>" + (root / "standings.css").read_text(encoding="utf-8") + "</style>")
+        st.title(f"{year} 年終積分榜")
+        data = load_results(root, year)
+        if data is None:
+            st.info("年終積分榜暫時無法讀取。")
+            return
+        with st.container(key="standings_picker"):
+            selected = st.radio(
+                "積分榜類型", ("車手", "車隊"), horizontal=True,
+                key="standings_type", label_visibility="collapsed",
+            )
+        drivers, teams = name_maps(root, year)
+        is_driver = selected == "車手"
+        standings = data["standings"]
+        group = standings["drivers" if is_driver else "teams"]
+        render_standings_tables(group, is_driver, drivers, teams)
+        if note := standings.get("note"):
+            st.caption(note)
+        st.markdown(f'[FIA 第 64 號文件]({standings["source"]}) · 核對日期 {data["checked_on"]}')

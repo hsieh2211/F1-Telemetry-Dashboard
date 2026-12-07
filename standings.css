@@ -1,0 +1,165 @@
+.st-key-season_standings {
+    max-width: 72rem;
+    margin-inline: auto;
+}
+
+.st-key-standings_picker [role="radiogroup"] {
+    gap: .45rem;
+}
+
+.st-key-standings_picker label {
+    min-width: 5.25rem;
+    min-height: 44px;
+    justify-content: center;
+    margin: 0;
+    padding: .35rem .9rem;
+    border: 1px solid #384558;
+    border-radius: .65rem;
+}
+
+.st-key-standings_picker label:has(input:checked) {
+    background: #382127;
+    border-color: #ff8075;
+}
+
+.st-key-standings_picker label:focus-within {
+    outline: 2px solid #8ed9ea;
+    outline-offset: 2px;
+}
+
+.fp-podium {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fp-podium li {
+    min-width: 0;
+    padding: 1rem 1.15rem;
+    background: #18212e;
+    border: 1px solid #334256;
+    border-radius: .85rem;
+    color: #f3f6fa;
+}
+
+.fp-podium li:first-child {
+    background: linear-gradient(150deg, #412b2b, #1a212d 75%);
+    border-color: #ad605a;
+}
+
+.fp-podium-rank, .fp-podium li small, .fp-podium li p {
+    color: #c7d3e2;
+    font-size: .88rem;
+}
+
+.fp-podium li:first-child .fp-podium-rank {
+    color: #ffb29f;
+}
+
+.fp-podium li h3 {
+    margin: .3rem 0 0;
+    padding: 0;
+    font-size: clamp(1rem, 1.8vw, 1.3rem);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.fp-podium-points {
+    margin-top: .5rem;
+    font-size: clamp(1.6rem, 3.1vw, 2.5rem);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.fp-podium-points span {
+    font-size: .85rem;
+    font-weight: 500;
+}
+
+.fp-podium li p {
+    margin: .35rem 0 0;
+}
+
+.fp-standings-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+}
+
+.fp-standings-table th, .fp-standings-table td {
+    padding: .65rem .7rem;
+    border-bottom: 1px solid #334256;
+}
+
+.fp-standings-table thead {
+    background: #18212e;
+    color: #e3ebf5;
+}
+
+.fp-standings-table tbody tr:nth-child(even) {
+    background: rgba(128, 153, 189, .065);
+}
+
+.fp-standings-table :is(td, th):first-child { width: 4.5rem; }
+.fp-standings-table :is(td, th):nth-child(3) { width: 25%; text-align: right; }
+.fp-standings-table :is(td, th):last-child { width: 10rem; text-align: right; }
+.fp-standings-table th[scope="row"] { overflow-wrap: anywhere; }
+.fp-standings-table th[scope="row"] small {
+    display: block;
+    opacity: .8;
+    font-weight: 400;
+}
+
+.fp-standings-table td strong {
+    display: inline-block;
+    min-width: 3ch;
+    margin-inline-start: .55rem;
+}
+
+.fp-standings-table meter {
+    width: min(55%, 8rem);
+    height: .45rem;
+    vertical-align: .15em;
+    appearance: none;
+}
+
+.fp-standings-table meter::-webkit-meter-bar {
+    height: .45rem;
+    background: #334256;
+    border: 0;
+}
+
+.fp-standings-table meter::-webkit-meter-optimum-value,
+.fp-standings-table meter::-webkit-meter-suboptimum-value {
+    background: #81cfde;
+    border-radius: 1rem;
+}
+
+.fp-standings-table meter::-moz-meter-bar {
+    background: #81cfde;
+    border-radius: 1rem;
+}
+
+.fp-standings-table .fp-close-gap {
+    color: #ffbbab;
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    .fp-podium { grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .fp-podium li { padding: .7rem .75rem; }
+    .fp-podium li:first-child { grid-column: 1 / -1; }
+    .fp-standings-table { font-size: .875rem; }
+    .fp-standings-table th, .fp-standings-table td { padding: .6rem .3rem; }
+    .fp-standings-table :is(td, th):first-child { width: 2.35rem; }
+    .fp-standings-table :is(td, th):last-child { width: 4.45rem; }
+    .fp-standings-table :is(td, th):nth-child(3) { width: 4.35rem; }
+    .fp-standings-table td strong { margin-inline-start: 0; }
+    .fp-standings-table meter { display: none; }
+}
