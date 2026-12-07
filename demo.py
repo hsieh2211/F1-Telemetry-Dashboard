@@ -18,11 +18,11 @@ from analysis_window import distance_controls, set_window, window_observation
 # Long-lived Streamlit workers can retain imported UI modules after a deploy.
 # Refresh this release's UI modules once, before constructing any widgets.
 import importlib
-for module_name in ("site_navigation", "race_guide", "season_results", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
+for module_name in ("site_navigation", "race_guide", "season_results", "homepage", "site_sections", "race_lap_workbench", "pit_comparison", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-07-site-review":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-mobile-analysis":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-07-site-review"
+        ui_module._fp_ui_release = "2026-12-08-mobile-analysis"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 from analysis_telemetry import telemetry_chart, aligned_samples

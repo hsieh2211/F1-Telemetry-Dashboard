@@ -1,4 +1,6 @@
 """Show recorded laps around a pit entry and its adjacent exit."""
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -48,6 +50,25 @@ def comparison_rows(driver_laps, entry_lap, exit_lap, tyres):
     return pd.DataFrame(rows, columns=["階段", "圈次", "圈速（秒）", "胎種", "胎齡（圈）", "輪胎段", "節奏統計"])
 
 
+def pit_summary_table(rows):
+    cells = []
+    for stage, lap, seconds, tyre, age, _, _ in rows.itertuples(index=False, name=None):
+        elapsed = escape(seconds)
+        lap_label = "無圈次" if lap == "—" else f"第 {escape(lap)} 圈"
+        age_label = "胎齡未提供" if age == "未提供" else f"胎齡 {escape(age)} 圈"
+        cells.append(
+            f'<tr><th scope="row">{escape(stage)}<small>{lap_label}</small></th>'
+            f'<td>{elapsed}</td><td>{escape(tyre)}<small>{age_label}</small></td></tr>'
+        )
+    return (
+        '<table class="fp-pit-table" aria-label="進站前後圈速與輪胎">'
+        '<thead><tr><th scope="col">階段與圈次</th><th scope="col">圈速（秒）</th>'
+        '<th scope="col">胎種與胎齡</th></tr></thead>'
+        '<tbody>' + "".join(cells) + '</tbody></table>'
+    )
+
+
+@st.fragment
 def render_pit_comparison(frame, chosen, tyres, identity):
     visits = {}
     for code in chosen:
@@ -68,5 +89,8 @@ def render_pit_comparison(frame, chosen, tyres, identity):
         driver_laps, paired = visits[driver]
         entry = right.selectbox("進站圈次", sorted(paired), format_func=lambda lap: f"第 {lap} 圈",
                                key=key + "_" + driver)
-        st.dataframe(comparison_rows(driver_laps, entry, paired[entry], tyres), hide_index=True, width="stretch")
+        rows = comparison_rows(driver_laps, entry, paired[entry], tyres)
+        st.html(pit_summary_table(rows))
+        with st.expander("輪胎段與圈速統計細節"):
+            st.dataframe(rows, hide_index=True, width="stretch")
         st.caption("進出站圈保留原始圈速與排除原因。圈速也會受到交通、油量和賽道狀況影響，不能單憑這幾圈歸因於輪胎。")
