@@ -92,7 +92,12 @@ class HomepageTests(unittest.TestCase):
     def test_end_of_season_calendar_entry_keeps_saved_selection(self):
         with patch("race_guide.next_race", return_value=None):
             app = self.app().run()
-            self.assertTrue(any("已無尚未到達" in x.value for x in app.info))
+            self.assertTrue(any("2026 賽季回顧" in x.proto.body for x in app.get("html")))
+            self.assertTrue(any(b.key == "home_standings" for b in app.button))
+            app.button(key="home_final_result").click().run()
+            self.assertEqual(app.selectbox(key="home_event").value, 22)
+            self.assertEqual(app.session_state["calendar_tab"], "正式賽果")
+            app.radio(key="site_view").set_value("觀賽首頁").run()
             app.selectbox(key="home_event").set_value(19).run()
             app.button(key="home_calendar").click().run()
             self.assertEqual(app.session_state["site_view"], "賽程與賽道")

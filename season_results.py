@@ -86,6 +86,19 @@ def render_classification(root, year, event, code):
         st.info("這個場次的正式賽果尚未收錄。")
         return
     drivers, teams = name_maps(root, year)
+    leaders = result["rows"][:1] if code == "Q" else result["rows"][:3]
+    cards = []
+    for row in leaders:
+        if not row["position"].isdigit():
+            continue
+        name = escape(drivers.get(row["code"], row["name"]))
+        team = escape(teams.get(row["team"], row["team"]))
+        label = "排位第 1" if code == "Q" else f'第 {row["position"]} 名'
+        detail = next((time for time in reversed(row["times"]) if time), "") if code == "Q" else row["time"]
+        cards.append(f'<li><span>{label}</span><strong>{name}</strong>'
+                     f'<small>{team} · {escape(classification_value(detail))}</small></li>')
+    if cards:
+        st.html(f'<ul class="fp-results-leaders" aria-label="本場領先車手">{"".join(cards)}</ul>')
     rows = []
     if code == "Q":
         headers = ("名次", "車手／車隊", "Q1", "Q2", "Q3")

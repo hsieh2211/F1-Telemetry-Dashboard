@@ -18,11 +18,11 @@ from analysis_window import distance_controls, set_window, window_observation
 # Long-lived Streamlit workers can retain imported UI modules after a deploy.
 # Refresh this release's UI modules once, before constructing any widgets.
 import importlib
-for module_name in ("site_navigation", "homepage", "season_results", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
+for module_name in ("site_navigation", "race_guide", "season_results", "homepage", "site_sections", "race_lap_workbench", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-07-standings-design":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-07-site-review":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-07-standings-design"
+        ui_module._fp_ui_release = "2026-12-07-site-review"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 from analysis_telemetry import telemetry_chart, aligned_samples
@@ -187,6 +187,10 @@ if ready:
         driver1 = choose_a.selectbox("A · 基準車手", driver_list, format_func=driver_label, key="analysis_a")
         driver2 = choose_b.selectbox("B · 比較車手", driver_list, format_func=driver_label, key="analysis_b")
 
+    with context_slot:
+        st.html(f'<p class="fp-active-comparison"><strong>目前比較</strong>'
+                f'<span>A · {escape(driver_label(driver1))}</span>'
+                f'<span>B · {escape(driver_label(driver2))}</span></p>')
     with share_slot:
         share_current(site_root)
     if driver1 == driver2:

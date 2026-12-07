@@ -223,6 +223,10 @@ def share_current(root):
             unsafe_allow_javascript=True,
         )
         return
-    with st.expander('分享這個頁面與比較選擇'):
-        st.caption('複製下方連結，可在另一台電腦開啟相同分站、場次、A／B 車手、分析分頁與大字設定。額外加入的節奏車手、圈次範圍、同步查看圈次、距離放大與圖表游標不包含在連結中。')
-        st.code(url,language=None)
+    if st.session_state.get("page") == "calendar":
+        with st.expander("分享分站與場次"):
+            params = st.query_params.to_dict()
+            url = BASE_URL + "?" + urlencode({
+                key: params[key] for key in ("site_view", "year", "event", "session") if key in params
+            })
+            st.code(url, language=None)

@@ -1,6 +1,7 @@
 """Season-scoped landing page backed only by validated offline exports."""
 import json
 from datetime import datetime
+from html import escape
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -8,6 +9,7 @@ import streamlit as st
 
 from race_data import read_catalogue, read_payload, existing_path, SESSION_NAMES
 from race_guide import load_guides, render_next_race, render_race_guide
+from season_results import load_results, name_maps
 from season_content import load_season_content, comparison_flags, window_samples
 from season_profiles import load_profiles, render_profiles, snapshot_rows
 
@@ -37,6 +39,12 @@ def choose_home_entry(section, index=None):
     from site_navigation import go_to
     if index is not None:
         st.session_state.update(home_event=index, home_session="R")
+    if section == "正式賽果":
+        go_to("賽程與賽道", section)
+        return
+    if section == "積分榜":
+        go_to(section)
+        return
     if section == "賽程與賽道":
         go_to("賽程與賽道", "賽程與觀賽重點")
         return
@@ -48,6 +56,34 @@ def choose_home_entry(section, index=None):
         "賽程與賽道": "race-weekend", "2026 賽季知識": "getting-started", "案例與分析": "real-example"
     }[section]
     st.session_state["home_jump_id"] = st.session_state.get("home_jump_id", 0) + 1
+
+
+def render_season_recap(root, year, events, guides):
+    data = load_results(root, year)
+    if not data or not all(data["events"].get(event["event"], {}).get("R") for event in events):
+        return
+    standings = data["standings"]
+    champion = standings["drivers"][0]
+    constructor = standings["teams"][0]
+    final_event = events[-1]["event"]
+    winner = data["events"][final_event]["R"]["rows"][0]
+    drivers, teams = name_maps(root, year)
+    final_title = guides.get("events", {}).get(final_event, {}).get("title", final_event)
+    highlights = (
+        ("車手榜首", drivers.get(champion["code"], champion["name"]), f'{champion["points"]} 分'),
+        ("車隊榜首", teams.get(constructor["team"], constructor["team"]), f'{constructor["points"]} 分'),
+        (f"{final_title}正賽冠軍", drivers.get(winner["code"], winner["name"]), winner["time"]),
+    )
+    cards = "".join(
+        f"<li><span>{escape(label)}</span><strong>{escape(name)}</strong><small>{escape(detail)}</small></li>"
+        for label, name, detail in highlights
+    )
+    st.html(f'<section class="fp-season-recap"><h2>{year} 賽季回顧</h2><ul>{cards}</ul></section>')
+    standings_link, final_link = st.columns(2)
+    standings_link.button("看車手與車隊積分", key="home_standings", type="primary", width="stretch",
+                          on_click=choose_home_entry, args=("積分榜",))
+    final_link.button(f"看{final_title}賽果", key="home_final_result", width="stretch",
+                      on_click=choose_home_entry, args=("正式賽果", len(events) - 1))
 
 
 def render_home(root):
@@ -62,7 +98,7 @@ def render_home(root):
             <div class="fp-hero-copy">
                 <p class="fp-eyebrow">讓更多人在台灣，一起看懂 F1</p>
                 <h1 class="fp-title">2026 F1，<br><span class="fp-title-accent">從這一站看懂。</span></h1>
-                <p class="fp-description">台灣時間賽程、繁中觀賽重點，與真實單圈資料帶讀。</p>
+                <p class="fp-description">台灣時間賽程、每站官方賽果、年終積分與遙測分析。</p>
             </div>
             <div class="fp-year" aria-hidden="true">20<br>26</div>
         </section>
@@ -82,9 +118,9 @@ def render_home(root):
     except (OSError, ValueError, TypeError):
         guides = {}
     featured = next((i for i, e in enumerate(events) if e["event"] == "United States Grand Prix"), 0)
-    upcoming = render_next_race(events, guides)
-    from qatar_demo import render_qatar_demo
-    render_qatar_demo(root)
+    upcoming = render_next_race(events, guides, show_empty=False)
+    if not upcoming:
+        render_season_recap(root, year, events, guides)
     next_entry, beginner_entry, case_entry = st.columns(3)
     if upcoming:
         next_entry.button("下一站賽程", key="home_next", use_container_width=True,
@@ -96,8 +132,9 @@ def render_home(root):
                           on_click=choose_home_entry, args=("2026 賽季知識",))
     case_entry.button("看真實案例", key="home_case", use_container_width=True,
                       on_click=choose_home_entry, args=("案例與分析", featured))
-    st.header("2026 賽事與分析", anchor="season-races")
-    st.caption("下方為你選擇的分站；與上方下一站提示分開。分析使用個人最快圈。")
+    from qatar_demo import render_qatar_demo
+    render_qatar_demo(root)
+    st.header("選一場比賽看數據", anchor="season-races")
     col1, col2 = st.columns([2, 1])
     index = col1.selectbox("選擇 2026 分站", range(len(events)), index=featured,
                            format_func=lambda i: (guides.get("events", {}).get(events[i]["event"], {}).get("title", events[i]["event"]) + " · " + events[i]["event"]), key="home_event")

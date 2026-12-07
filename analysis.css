@@ -97,3 +97,14 @@
  .st-key-window_presets > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {flex-wrap:wrap;gap:10px;}
  .st-key-window_presets > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {min-width:0!important;width:calc(50% - 5px)!important;flex:1 1 calc(50% - 5px)!important;}
 }
+
+.fp-active-comparison {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1rem;
+    margin: 0;
+    color: #c2d4e9;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+.fp-active-comparison strong { color: #edf3fb; }

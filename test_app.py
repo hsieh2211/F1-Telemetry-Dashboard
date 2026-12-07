@@ -120,25 +120,26 @@ class AppTests(unittest.TestCase):
     def test_available_missing_and_future(self):
         app = analysis_app().run()
         self.assertFalse(app.exception)
-        self.assertEqual(len(app.selectbox), 4)
-        self.assertEqual(len(app.selectbox[2].options), 22)
+        self.assertEqual(len(app.selectbox(key="analysis_a").options), 22)
         self.assertTrue(any('最快圈圈次：第' in item.value for item in app.markdown))
+
         unavailable_app = analysis_app().run()
-        unavailable_app.selectbox[2].set_value('HUL').run()
+        unavailable_app.selectbox(key="event_index").set_value(22).run()
+        unavailable_app.selectbox(key="analysis_a").set_value("LIN").run()
         self.assertFalse(unavailable_app.exception)
-        self.assertTrue(any('無法繪製' in i.value for i in unavailable_app.info))
+        self.assertTrue(any("無法繪製最快圈比較" in item.value for item in unavailable_app.info))
+
         with patch('race_data.session_state', return_value=('future', '尚未開賽')):
-            app.selectbox[0].set_value(22).run()
-            self.assertFalse(app.exception)
-            self.assertTrue(any('尚未開賽' in i.value for i in app.info))
-            self.assertEqual(len(app.selectbox), 2)
-        missing_app = analysis_app()
+            future = analysis_app().run()
+            self.assertFalse(future.exception)
+            self.assertTrue(any('尚未開賽' in item.value for item in future.info))
+            self.assertFalse(any(box.key == "analysis_a" for box in future.selectbox))
+
         with patch('race_data.existing_path', return_value=ROOT / 'not-exported-test.json'), patch(
                 'race_data.session_state', return_value=('missing', '資料尚未收錄')):
-            missing_app.run()
-            missing_app.selectbox[0].set_value(1).run()
-            self.assertFalse(missing_app.exception)
-            self.assertTrue(any('尚未收錄' in i.value for i in missing_app.info))
+            missing = analysis_app().run()
+            self.assertFalse(missing.exception)
+            self.assertTrue(any('尚未收錄' in item.value for item in missing.info))
 
 
 if __name__ == '__main__':

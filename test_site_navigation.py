@@ -1,6 +1,8 @@
 """Navigation must preserve comparisons and restore a shared URL offline."""
 import unittest
+from html import unescape
 from pathlib import Path
+import re
 from urllib.parse import urlparse,parse_qs
 from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
@@ -32,7 +34,9 @@ class SiteNavigationTests(unittest.TestCase):
             self.assertEqual(app.selectbox(key='analysis_a').value,'NOR')
             self.assertEqual(app.selectbox(key='analysis_b').value,'VER')
             self.assertEqual(app.session_state['analysis_tab'],'整場節奏與輪胎')
-            url=next(x.value for x in app.code if x.value.startswith(BASE_URL))
+            share_html = next(x.proto.body for x in app.get("html") if 'aria-label="比較連結"' in x.proto.body)
+            url = unescape(re.search(r'aria-label="比較連結" value="([^"]+)"', share_html).group(1))
+            self.assertTrue(url.startswith(BASE_URL))
             shared={k:v[-1] for k,v in parse_qs(urlparse(url).query).items()}
             fresh=self.app(shared).run()
             self.assertFalse(fresh.exception)
@@ -86,7 +90,8 @@ class SiteNavigationTests(unittest.TestCase):
             app=self.app(dict(site_view='賽程與賽道',event='qatar_grand_prix')).run()
             self.assertFalse(app.exception)
             self.assertTrue(app.button(key='calendar_analysis').disabled)
-            self.assertTrue(any('尚無離線' in i.value for i in app.info))
+            self.assertTrue(any('尚無可比較' in i.value for i in app.caption))
+            self.assertTrue(any('本場領先車手' in h.proto.body for h in app.get('html')))
             app.radio(key='site_view').set_value('車迷入門').run()
         self.assertFalse(app.exception)
 
@@ -106,13 +111,13 @@ class SiteNavigationTests(unittest.TestCase):
         with patch.object(Path, "is_file", autospec=True, side_effect=without_qatar_files):
             app=self.app(dict(site_view='賽程與賽道',event='las_vegas_grand_prix',session='R')).run()
             self.assertFalse(app.exception)
-            self.assertTrue(any('拉斯維加斯站 · 已存 2/2 場' in option for option in app.selectbox(key='home_event').options))
-            self.assertTrue(any('整場逐圈：已收錄' in x.value for x in app.markdown))
+            self.assertTrue(any('第 21 站 · 拉斯維加斯站' in option for option in app.selectbox(key='home_event').options))
+            self.assertTrue(any('逐圈節奏與輪胎策略' in x.value for x in app.caption))
             app.selectbox(key='home_session').set_value('Q').run()
-            self.assertTrue(any('不適用於排位賽' in x.value for x in app.markdown))
+            self.assertTrue(any('可比較兩位車手的最快圈' in x.value for x in app.caption))
             app.selectbox(key='home_event').set_value(21).run()
         self.assertTrue(app.button(key='calendar_analysis').disabled)
-        self.assertTrue(any('最快圈比對：尚未收錄' in x.value for x in app.markdown))
+        self.assertTrue(any('尚無可比較' in x.value for x in app.caption))
 
     def test_deploy_replaces_retained_homepage_callback(self):
         import homepage

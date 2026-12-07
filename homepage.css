@@ -43,3 +43,56 @@
     .fp-home-links {gap:8px 16px;margin-top:18px;}
     .fp-home-links .fp-primary-link {justify-content:center;flex-basis:100%;}
 }
+
+.fp-season-recap {
+    padding: clamp(1rem, 2.5vw, 1.75rem);
+    border: 1px solid #3e4c60;
+    border-radius: 1rem;
+    background: linear-gradient(125deg, #242f43, #171d29 55%);
+    color: #f4f6fa;
+}
+.fp-season-recap h2 { margin: 0 0 .85rem; padding: 0; font-size: clamp(1.3rem, 3vw, 1.7rem); }
+.fp-season-recap ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.fp-season-recap li { min-width: 0; border-left: 2px solid #ff867a; padding: .25rem .7rem; overflow-wrap: anywhere; }
+.fp-season-recap :is(span, strong, small) { display: block; }
+.fp-season-recap span { color: #c9d7e8; font-size: .8rem; }
+.fp-season-recap strong { margin-block: .15rem; font-size: clamp(1rem, 2vw, 1.25rem); }
+.fp-season-recap small { color: #a8deed; font-variant-numeric: tabular-nums; }
+.fp-learning-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fp-learning-links a {
+    display: inline-flex; min-height: 44px; align-items: center; padding: .35rem .8rem;
+    background: #1c293b; border: 1px solid #40516a; border-radius: .55rem;
+    color: #d6ecfb; text-decoration: none;
+}
+.fp-learning-links a:hover { text-decoration: underline; }
+.fp-learning-links a:focus-visible { outline: 2px solid #89d6e8; outline-offset: 2px; }
+@media (max-width: 520px) {
+    .fp-season-recap ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fp-season-recap li:last-child { grid-column: 1 / -1; }
+    .fp-learning-links a { padding-inline: .55rem; }
+}
+
+.fp-results-leaders {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fp-results-leaders li {
+    padding: .65rem .85rem;
+    border: 1px solid #34445b;
+    border-radius: .7rem;
+    background: #192536;
+    color: #f3f6fb;
+    overflow-wrap: anywhere;
+}
+.fp-results-leaders li:first-child { border-color: #b66560; background: #30252e; }
+.fp-results-leaders li:only-child { grid-column: 1 / -1; }
+.fp-results-leaders :is(span,strong,small) { display: block; }
+.fp-results-leaders span, .fp-results-leaders small { color: #c5d6e8; font-size: .82rem; }
+@media (max-width: 520px) {
+    .fp-results-leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fp-results-leaders li:first-child { grid-column: 1 / -1; }
+}

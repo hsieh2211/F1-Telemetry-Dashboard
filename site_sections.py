@@ -10,11 +10,9 @@ from race_pace import laps_path
 from season_results import render_classification
 
 
-def calendar_event_label(root, event, guides):
-    title=guides['events'].get(event['event'],{}).get('title',event['event'])
-    codes=[code for code in SESSION_NAMES if code in event['sessions']]
-    saved=sum(existing_path(root,2026,event['event'],code).is_file() for code in codes)
-    return f'{title} · 已存 {saved}/{len(codes)} 場'
+def calendar_event_label(event, guides):
+    title = guides['events'].get(event['event'], {}).get('title', event['event'])
+    return f"第 {event['round']} 站 · {title}"
 
 
 def section_style(root):
@@ -33,7 +31,7 @@ def render_calendar(root):
         index=0
     left,right=st.columns([2,1])
     index=left.selectbox('選擇 2026 分站',range(len(events)),index=index,key='home_event',
-                         format_func=lambda i:calendar_event_label(root,events[i],guides))
+                         format_func=lambda i:calendar_event_label(events[i], guides))
     event=events[index]
     codes=[code for code in SESSION_NAMES if code in event['sessions']]
     if st.session_state.get('home_session') not in codes:
@@ -41,14 +39,17 @@ def render_calendar(root):
     code=right.selectbox('場次',codes,format_func=SESSION_NAMES.get,key='home_session')
     exists=existing_path(root,2026,event['event'],code).is_file()
     has_laps=code in ('R','S') and laps_path(root,2026,event['event'],code).is_file()
-    with st.container(border=True):
-        st.markdown('**所選場次的分析資料**')
-        st.write(f"最快圈比對：{'已收錄' if exists else '尚未收錄'}")
-        st.write(f"整場逐圈：{'不適用於排位賽' if code=='Q' else '已收錄' if has_laps else '尚未收錄'}")
-        st.caption('分站選單的已存場數計算最快圈檔案；逐圈資料另外收錄。進入分析時會再檢查檔案內容。')
-    st.button('分析這個場次',key='calendar_analysis',on_click=go_to,args=('數據分析',),disabled=not exists,type='primary')
+    action, status = st.columns([1, 2])
+    action.button(
+        '分析這個場次', key='calendar_analysis', on_click=go_to,
+        args=('數據分析',), disabled=not exists, type='primary',
+    )
     if not exists:
-        st.info('這個場次尚無離線最快圈檔案，可先閱讀賽道與賽程，或選擇其他已收錄場次。')
+        status.caption('這個場次尚無可比較的最快圈。')
+    elif has_laps:
+        status.caption('可查看最快圈、逐圈節奏與輪胎策略。')
+    else:
+        status.caption('可比較兩位車手的最快圈。')
     results, guide = st.tabs(("正式賽果", "賽程與觀賽重點"), key="calendar_tab", on_change="rerun")
     with results:
         render_classification(root, 2026, event["event"], code)
@@ -60,7 +61,13 @@ def render_learning(root):
     section_style(root)
     st.title('2026 車迷入門')
     st.write('從基本問題開始，查名詞、認識車手與規則，再用真實數據練習判讀。')
-    st.button('前往數據分析',key='learn_analysis',on_click=go_to,args=('數據分析',))
+    st.html("""
+      <nav class="fp-learning-links" aria-label="入門指南目錄">
+        <a href="#getting-started">第一次看 F1</a>
+        <a href="#data-glossary">讀圖與名詞</a>
+        <a href="#season-profiles">車手與車隊</a>
+      </nav>
+    """)
     beginner_section()
     render_glossary()
     render_profiles(root,2026,{})
@@ -73,3 +80,5 @@ def render_learning(root):
             st.caption(item['observe'])
         for source in learning['sources']:
             st.markdown(f"[{source['title']}]({source['url']})")
+
+    st.button("前往數據分析", key="learn_analysis", on_click=go_to, args=("數據分析",))
