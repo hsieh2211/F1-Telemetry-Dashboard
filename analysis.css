@@ -65,7 +65,7 @@
 .fp-sector-notes {color:#b9c9dc;font-size:.875rem;line-height:1.5;margin-top:.5rem;display:grid;gap:.25rem;}
 .fp-sector-note {display:grid;}
 .fp-sector-note > span {grid-area:1/1;}
-/* Keep the chart below at the same height when a lap has fewer notes. */
+/* Keep the lower charts at a stable position when a lap has fewer notes. */
 .fp-sector-note [aria-hidden="true"] {visibility:hidden;}
 @media (max-width:700px) {
  [data-testid="stMainBlockContainer"] {padding:3.75rem 1rem 2rem;}

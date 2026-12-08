@@ -10,6 +10,7 @@ import streamlit as st
 from race_data import read_catalogue, read_payload, existing_path, SESSION_NAMES
 from race_guide import load_guides, render_next_race, render_race_guide
 from season_results import get_classification, load_results, name_maps
+from qatar_demo import IDENTITY as QATAR_RACE, render_qatar_demo, walkthrough_available
 from season_content import load_season_content, comparison_flags, window_samples
 from season_profiles import load_profiles, render_profiles, snapshot_rows
 
@@ -51,10 +52,8 @@ def choose_home_entry(section, index=None):
     if section == "2026 賽季知識":
         go_to("車迷入門")
         return
-    st.session_state["home_section"] = section
-    st.session_state["home_jump"] = {
-        "賽程與賽道": "race-weekend", "2026 賽季知識": "getting-started", "案例與分析": "real-example"
-    }[section]
+    st.session_state["home_section"] = "案例與分析"
+    st.session_state["home_jump"] = section
     st.session_state["home_jump_id"] = st.session_state.get("home_jump_id", 0) + 1
 
 
@@ -130,10 +129,14 @@ def render_home(root):
                           on_click=choose_home_entry, args=("賽程與賽道",))
     beginner_entry.button("新手從這裡開始", key="home_beginner", use_container_width=True,
                           on_click=choose_home_entry, args=("2026 賽季知識",))
-    case_entry.button("看真實案例", key="home_case", use_container_width=True,
-                      on_click=choose_home_entry, args=("案例與分析", featured))
-    from qatar_demo import render_qatar_demo
-    render_qatar_demo(root)
+    qatar_index = next((i for i, event in enumerate(events) if event["event"] == QATAR_RACE[1]), None)
+    if qatar_index is not None and walkthrough_available(root):
+        case_entry.button("看卡達站示範", key="home_case", width="stretch",
+                          on_click=choose_home_entry, args=("qatar-demo", qatar_index))
+        render_qatar_demo(root)
+    else:
+        case_entry.button("看比賽案例", key="home_case", width="stretch",
+                          on_click=choose_home_entry, args=("real-example", featured))
     st.header("選一場比賽看數據", anchor="season-races")
     col1, col2 = st.columns([2, 1])
     index = col1.selectbox("選擇 2026 分站", range(len(events)), index=featured,

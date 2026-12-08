@@ -10,7 +10,8 @@ TABS = ['最快圈比對','整場節奏與輪胎','單圈資料']
 RESULTS_TAB = '正式賽果'
 GUIDE_TAB = '賽程與觀賽重點'
 CALENDAR_TABS = (RESULTS_TAB, GUIDE_TAB)
-QUERY_KEYS = ('year','event','session','a','b','large','calendar_tab')
+STANDINGS_TYPES = ('車手', '車隊')
+QUERY_KEYS = ('year','event','session','a','b','large','calendar_tab','standings_type')
 PIT_KEYS = ('pit_driver', 'pit_lap')
 BASE_URL = 'https://fastlap-f1.streamlit.app/'
 
@@ -145,6 +146,9 @@ def restore_link(root):
         mirror_selection(selection)
         if selection['view'] == '賽程與賽道':
             st.session_state['calendar_tab'] = selection['calendar_tab']
+        if selection['view'] == '積分榜':
+            kind = query.get('standings_type')
+            st.session_state['standings_type'] = kind if kind in STANDINGS_TYPES else STANDINGS_TYPES[0]
         st.session_state.update(page=VIEWS[selection['view']],site_view=selection['view'],
                                 analysis_tab=selection['tab'],analysis_large=selection['large'],
                                 _route_selection=selection,_route_notice=notices,_route_pit=selection['pit'])
@@ -199,6 +203,8 @@ def sync_link(root):
         desired['large']='1' if st.session_state.get('analysis_large') else '0'
     if st.session_state.get('page') == 'calendar' and st.session_state.get('calendar_tab') == GUIDE_TAB:
         desired['calendar_tab'] = GUIDE_TAB
+    if st.session_state.get('page') == 'standings':
+        desired['standings_type'] = st.session_state.get('standings_type', STANDINGS_TYPES[0])
     current=st.query_params.to_dict()
     for key in QUERY_KEYS:
         if key not in desired and key in current:

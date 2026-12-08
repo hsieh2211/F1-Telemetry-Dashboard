@@ -18,13 +18,17 @@ def demo_url(tab):
     return analysis_url(IDENTITY, DRIVERS, tab, large=True, pit=PIT if tab == TABS[1] else None)
 
 
-def render_qatar_demo(root):
+def walkthrough_available(root):
     year, event, code = IDENTITY
     result = get_classification(load_results(root, year), event, code)
-    if not (result and existing_path(root, *IDENTITY).is_file() and laps_path(root, *IDENTITY).is_file()):
+    return bool(result and existing_path(root, *IDENTITY).is_file() and laps_path(root, *IDENTITY).is_file())
+
+
+def render_qatar_demo(root):
+    if not walkthrough_available(root):
         return
     with st.container(border=True, key="qatar_walkthrough"):
-        st.subheader("卡達站賽事分析示範")
+        st.subheader("卡達站賽事分析示範", anchor="qatar-demo")
         st.write("從正賽結果認識兩位車手，再對照最快圈與安東內利第 11 圈的換胎紀錄。")
         results, fastest, pit = st.columns(3)
         results.link_button("1｜查看正賽結果", demo_url(RESULTS_TAB), width="stretch")

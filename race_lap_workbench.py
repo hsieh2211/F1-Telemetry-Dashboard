@@ -90,7 +90,7 @@ def show_sector_comparison(rows, lap):
     partial = f'兩位車手都有計時的區段為 {len(comparable_gaps)}／{len(sectors)} 段。'
     coverage = no_pair if not comparable_gaps else partial if len(comparable_gaps) < len(sectors) else ''
     excluded = [escape(code) for code, row in rows if row is not None and not row['included']]
-    exclusion = ' 的這一圈未納入有效圈節奏。分段仍顯示 FastF1 原始計時，排除原因可在下方圈次明細查看。'
+    exclusion = ' 的這一圈未納入有效圈節奏。分段仍顯示 FastF1 原始計時，排除原因可在圈次明細查看。'
     excluded_notice = '、'.join(excluded) + exclusion if excluded else ''
     st.html(
         f'<table class="fp-sector-table"><caption>第 {lap} 圈 · 分段計時（秒）</caption>'
@@ -143,14 +143,14 @@ def render_lap_workbench(annotated, chosen, colours, tyres, lower, upper, identi
     st.session_state[focus_key]=bounded_lap(st.session_state.get(focus_key,lower),lower,upper)
     focus=st.selectbox('同步查看圈次',range(lower,upper+1),key=focus_key,format_func=lambda n:f'第 {n} 圈')
     rows = selected_rows(annotated, chosen, focus)
-    if len(sector_pair) == 2:
-        details = dict(rows)
-        show_sector_comparison([(code, details.get(code)) for code in sector_pair], focus)
-    st.caption('滑鼠左右移動或手機拖曳可同步選圈。滑鼠停下或手指放開後，更新分段明細。')
+    st.caption('手機左右拖曳選圈、上下滑動瀏覽。手指放開或滑鼠停下後，更新分段計時。')
     chart_key='pace_linked_'+suffix+'_'+'_'.join(chosen)+f'_{lower}_{upper}'
     with st.container(key='pace_linked_charts'):
         for index,chart in enumerate(linked_chart(annotated,chosen,colours,tyres,lower,upper,focus)):
             key=chart_key+'_'+str(index)
             st.altair_chart(chart,width='stretch',theme=None,key=key,selection_mode='lap_pick',
                             on_select=lambda key=key:accept_chart_lap(key,focus_key,lower,upper))
+            if index == 0 and len(sector_pair) == 2:
+                details = dict(rows)
+                show_sector_comparison([(code, details.get(code)) for code in sector_pair], focus)
     show_lap_details(rows,focus,tyres)

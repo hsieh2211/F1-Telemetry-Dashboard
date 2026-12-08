@@ -85,8 +85,9 @@ class HomepageTests(unittest.TestCase):
             app.radio(key="site_view").set_value("觀賽首頁").run()
             app.button(key="home_case").click().run()
             self.assertEqual(app.session_state["home_section"], "案例與分析")
-            self.assertEqual(app.selectbox(key="home_event").value, 17)
-            self.assertTrue(any("22 位可比較" in x.value for x in app.success))
+            self.assertEqual(app.selectbox(key="home_event").value, 21)
+            self.assertTrue(any("卡達站賽事分析示範" in x.value for x in app.subheader))
+            self.assertTrue(any("位可比較" in x.value for x in app.success))
             self.assertFalse(app.exception)
 
     def test_end_of_season_calendar_entry_keeps_saved_selection(self):

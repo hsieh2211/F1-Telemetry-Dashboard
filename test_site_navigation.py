@@ -83,6 +83,23 @@ class SiteNavigationTests(unittest.TestCase):
                     self.assertTrue(result["rows"])
                     self.assertTrue(result["source"].startswith("https://www.formula1.com/"))
 
+    def test_standings_url_restores_the_selected_browse_view(self):
+        app = self.app(dict(site_view="積分榜")).run()
+        app.radio(key="standings_type").set_value("車隊").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.query_params["standings_type"], "車隊")
+        fresh = self.app(dict(app.query_params)).run()
+        self.assertFalse(fresh.exception)
+        self.assertEqual(fresh.radio(key="standings_type").value, "車隊")
+
+    def test_calendar_labels_distinguish_results_from_telemetry_availability(self):
+        app = self.app(dict(site_view="賽程與賽道", event="british_grand_prix", session="S")).run()
+        self.assertFalse(app.exception)
+        options = app.selectbox(key="home_session").options
+        self.assertIn("衝刺賽 (Sprint) · 賽果", options)
+        self.assertIn("正賽 (Race) · 賽果／最快圈／逐圈資料", options)
+        self.assertIn("排位賽 (Qualifying) · 賽果／最快圈", options)
+
     def test_pit_share_restores_another_station_and_an_extra_driver(self):
         from qatar_demo import demo_url
 

@@ -5,7 +5,7 @@ from html import escape
 import streamlit as st
 
 from season_profiles import load_profiles
-from site_navigation import copy_link
+from site_navigation import STANDINGS_TYPES, copy_link
 
 STATUS_LABELS = {
     "NC": "未列名",
@@ -203,14 +203,14 @@ def render_standings(root, year):
             return
         with st.container(key="standings_picker"):
             selected = st.radio(
-                "積分榜類型", ("車手", "車隊"), horizontal=True,
+                "積分榜類型", STANDINGS_TYPES, horizontal=True,
                 key="standings_type", label_visibility="collapsed",
             )
         drivers, teams = name_maps(root, year)
         is_driver = selected == "車手"
         standings = data["standings"]
         group = standings["drivers" if is_driver else "teams"]
-        render_standings_tables(group, is_driver, drivers, teams)
         if note := standings.get("note"):
             st.caption(note)
         st.markdown(f'[FIA 第 64 號文件]({standings["source"]}) · 核對日期 {data["checked_on"]}')
+        render_standings_tables(group, is_driver, drivers, teams)

@@ -33,8 +33,15 @@ def render_race_pace(root, identity, title, selected_drivers=None):
     def label(code):
         return f"{code} · {profiles.get(code, {}).get('name_zh') or roster[code]['name']}"
     st.subheader("逐圈節奏")
+    # Explicit pit-stop links bring the linked comparison to the top of this tab.
+    pit_first = bool(st.query_params.get("pit_driver") and st.query_params.get("pit_lap"))
+    if pit_first:
+        pit_panel = st.container()
+    workbench = st.container()
+    with st.expander("設定比較車手與圈次範圍", key="pace_settings"):
+        settings = st.container()
     if selected_drivers is None:
-        chosen = st.multiselect("比較車手（最多 4 位）", available, default=available[:2],
+        chosen = settings.multiselect("比較車手（最多 4 位）", available, default=available[:2],
                                 max_selections=4, format_func=label,
                                 key=f"pace_drivers_{year}_{event}_{session}")
         colour_order = chosen
@@ -48,25 +55,29 @@ def render_race_pace(root, identity, title, selected_drivers=None):
         key = f"pace_extra_{year}_{event}_{session}"
         if key in st.session_state:
             st.session_state[key] = [c for c in st.session_state[key] if c in options]
-        with st.expander("加入其他車手（選填，最多 2 位）"):
-            extra = st.multiselect("額外比較車手", options, max_selections=2, format_func=label, key=key)
+        extra = settings.multiselect("額外比較車手（最多 2 位）", options, max_selections=2, format_func=label, key=key)
         chosen = [c for c in base if c in available] + extra
         colour_order = base + extra
         sector_pair = base[:2]
     colours = {code: PALETTE[i % len(PALETTE)] for i, code in enumerate(colour_order)}
-    st.caption("比較｜" + " ／ ".join(chosen) + f"　·　已收錄 {len(frame)} 筆逐圈紀錄")
     if not chosen:
         st.info("請至少選擇一位車手。")
         return
-    render_pit_comparison(frame, chosen, TYRES, identity, sector_pair)
     selected = frame[frame["driver"].isin(chosen)]
     lower, upper = int(selected["lap"].min()), int(selected["lap"].max())
     if upper > lower:
-        interval = st.slider("比較圈次範圍", lower, upper, (lower, upper), key=f"pace_range_{year}_{event}_{session}")
+        interval = settings.slider("比較圈次範圍", lower, upper, (lower, upper), key=f"pace_range_{year}_{event}_{session}")
         selected = selected[selected["lap"].between(*interval)]
         lower, upper = interval
     annotated = pace_rows(selected)
     clean = annotated[annotated["included"]]
+    if pit_first:
+        with pit_panel:
+            render_pit_comparison(frame, chosen, TYRES, identity, sector_pair)
+    with workbench:
+        render_lap_workbench(annotated, chosen, colours, TYRES, lower, upper, identity, sector_pair)
+    if not pit_first:
+        render_pit_comparison(frame, chosen, TYRES, identity, sector_pair)
     with st.container(border=True, key="pace_summary"):
         # Two columns per row stay readable for four-driver comparisons.
         for start in range(0, len(chosen), 2):
@@ -75,7 +86,6 @@ def render_race_pace(root, identity, title, selected_drivers=None):
                 column.metric(f"{driver} 有效圈中位數", "資料不足" if group.empty else f"{group['lap_seconds'].median():.3f} 秒")
                 total = int((annotated["driver"] == driver).sum())
                 column.caption(f"採用 {len(group)} / {total} 圈")
-    render_lap_workbench(annotated, chosen, colours, TYRES, lower, upper, identity, sector_pair)
     st.caption("下方 × 為未納入節奏的圈，點選或懸停可查原因。中位數未校正油量、交通、天候與輪胎條件。")
     if clean.empty:
         st.info("所選範圍沒有符合條件的圈；請查看排除原因或改選圈次。")

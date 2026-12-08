@@ -20,9 +20,9 @@ from analysis_window import distance_controls, set_window, window_observation
 import importlib
 for module_name in ("site_navigation", "race_guide", "season_results", "qatar_demo", "homepage", "site_sections", "race_lap_workbench", "pit_comparison", "race_pace_ui", "analysis_telemetry"):
     ui_module = importlib.import_module(module_name)
-    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-session-results":
+    if getattr(ui_module, "_fp_ui_release", None) != "2026-12-08-chart-first":
         importlib.reload(ui_module)
-        ui_module._fp_ui_release = "2026-12-08-session-results"
+        ui_module._fp_ui_release = "2026-12-08-chart-first"
 from site_navigation import render_navigation, share_current, go_to
 from race_pace_ui import render_race_pace
 from qatar_demo import IDENTITY as QATAR_RACE, DRIVERS as QATAR_DRIVERS, demo_url
@@ -68,8 +68,10 @@ back.button("回到首頁", on_click=go_to, args=("觀賽首頁",))
 brand.html('<div class="fp-analysis-brand"><strong>FASTLAP <span>PRO</span></strong><h1>賽事分析</h1><small>2026 賽季</small></div>')
 settings_slot = st.container(key="analysis_settings")
 context_slot = st.container()
-share_slot = st.container()
+walkthrough_step = st.container()
 tab1, pace_tab, tab2 = st.tabs(["最快圈比對", "整場節奏與輪胎", "單圈資料"], key="analysis_tab", bind="query-params", on_change="rerun")
+actions = st.columns(2)
+results_slot, share_slot = actions
 
 
 @st.cache_data(max_entries=4, show_spinner=False)
@@ -130,7 +132,8 @@ try:
     )
     with context_slot:
         st.html(f'<div class="fp-session-line"><strong>{escape(guide_titles.get(selected_event, {}).get("title", selected_event))}</strong><span>{current_year} · {escape(SESSION_NAMES[selected_type_code])}</span><small>依所選場次的離線資料比較</small></div>')
-        st.button("查看這場賽果", key="analysis_results", on_click=go_to, args=("賽程與賽道", "正式賽果"))
+    results_slot.button("查看這場賽果", key="analysis_results", on_click=go_to,
+                        args=("賽程與賽道", "正式賽果"))
     start = selected["sessions"][selected_type_code]["start_utc"]
     state, message = session_state(start, now)
 
@@ -194,11 +197,11 @@ if ready:
                 f'<span>B · {escape(driver_label(driver2))}</span></p>')
     with share_slot:
         share_current(site_root)
-        if (current_year, selected_event, selected_type_code) == QATAR_RACE and (driver1, driver2) == QATAR_DRIVERS:
-            if st.session_state.get("analysis_tab") == "最快圈比對":
-                st.link_button("下一步｜看 ANT 第 11 圈進站", demo_url("整場節奏與輪胎"))
-            elif st.session_state.get("analysis_tab") == "整場節奏與輪胎":
-                st.link_button("回到 ANT／RUS 最快圈", demo_url("最快圈比對"))
+    if (current_year, selected_event, selected_type_code) == QATAR_RACE and (driver1, driver2) == QATAR_DRIVERS:
+        if st.session_state.get("analysis_tab") == "最快圈比對":
+            walkthrough_step.link_button("下一步｜看 ANT 第 11 圈進站", demo_url("整場節奏與輪胎"))
+        elif st.session_state.get("analysis_tab") == "整場節奏與輪胎":
+            results_slot.link_button("回到 ANT／RUS 最快圈", demo_url("最快圈比對"))
     if driver1 == driver2:
         with context_slot:
             st.info("請選擇兩位不同車手，才能比較差異。")
